@@ -69,9 +69,6 @@
         },
         "disponivel": {
           ".validate": "newData.isBoolean()"
-        },
-        "$outro": {
-          ".validate": false
         }
       }
     },

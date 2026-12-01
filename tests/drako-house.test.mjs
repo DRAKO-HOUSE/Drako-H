@@ -478,7 +478,8 @@ test('HTML: admin.html e index.html possuem todos os IDs obrigatórios das novas
   const indexHtml = lerArquivo('index.html');
 
   const idsAdmin = [
-    'aba-clientes', 'form-cliente', 'busca-clientes', 'lista-clientes', 'contador-clientes',
+    'aba-clientes', 'aba-combos', 'lista-combos', 'btn-novo-combo',
+    'form-cliente', 'busca-clientes', 'lista-clientes', 'contador-clientes',
     'btn-novo-cliente', 'cli-telefone-original', 'cli-nome', 'cli-telefone',
     'cli-endereco', 'cli-numero', 'cli-bairro', 'cli-referencia', 'lista-bairros-clientes',
     'prod-sabores', 'grupo-sabores-combo', 'novo-sabor-nome', 'novo-sabor-desc',
@@ -516,7 +517,7 @@ test('Regras Firebase: database.rules.json valida sabores, combos, clientes e ma
   assert.equal(regras.sabores['.read'], true);
   assert.ok(regras.sabores['.write'].includes("root.child('admins').child(auth.uid).val() === true"));
   assert.equal(regras.sabores.$saborId['.validate'], "newData.hasChildren(['nome'])");
-  assert.equal(regras.sabores.$saborId.$outro['.validate'], false);
+  assert.equal(regras.sabores.$saborId.$outro, undefined);
 
   // Nó clientes: listagem só admin, leitura/gravação por telefone no nó específico
   assert.ok(regras.clientes['.read'].includes("root.child('admins').child(auth.uid).val() === true"));
@@ -613,7 +614,11 @@ test('Admin: cria novos sabores para combos, valida regras de saboresPermitidos,
     },
     produtos: {
       'bat-1': { nome: 'Batata Cheddar', categoria: 'batatas', precoM: 25, precoG: 35, disponivel: true, foto: 'data:img' },
-      'bat-2': { nome: 'Batata Calabresa', categoria: 'batatas', precoM: 26, precoG: 36, disponivel: true, foto: 'data:img' }
+      'bat-2': { nome: 'Batata Calabresa', categoria: 'batatas', precoM: 26, precoG: 36, disponivel: true, foto: 'data:img' },
+      'combo-antigo': {
+        nome: 'Combo Antigo', categoria: 'combos', precoM: 30, foto: 'data:img',
+        quantidadeSabores: 1
+      }
     },
     sabores: {},
     bairros: {
@@ -644,6 +649,10 @@ test('Admin: cria novos sabores para combos, valida regras de saboresPermitidos,
 
   // 1) Seleciona categoria "combos" e verifica visibilidade da seção de sabores
   const selCat = doc.getElementById('prod-categoria');
+  await doc.getElementById('btn-novo-combo').click();
+  assert.equal(doc.getElementById('prod-categoria').value, 'combos');
+  assert.equal(doc.getElementById('aba-produtos').hidden, false);
+
   selCat.value = 'combos';
   await selCat.dispatchEvent({ type: 'change' });
   assert.equal(doc.getElementById('grupo-sabores').hidden, false);
@@ -665,6 +674,13 @@ test('Admin: cria novos sabores para combos, valida regras de saboresPermitidos,
   const cbsAposAdicionar = doc.querySelectorAll('#lista-sabores-combo input[type="checkbox"]');
   const cbNovo = cbsAposAdicionar.find(cb => cb.value === idNovoSabor);
   assert.ok(cbNovo && cbNovo.checked, 'Novo sabor adicionado deve vir marcado');
+
+  const cardComboAntigo = doc.querySelectorAll('#lista-combos .adm-item')
+    .find(card => card.textContent.includes('Combo Antigo'));
+  assert.match(cardComboAntigo.textContent, /Todos os sabores ativos \(3\)/);
+  await doc.querySelector('.adm-abas [data-aba="combos"]').click();
+  await cardComboAntigo.querySelectorAll('button').find(btn => btn.textContent === 'Editar').click();
+  assert.equal(doc.querySelectorAll('#lista-sabores-combo input[type="checkbox"]:checked').length, 3);
 
   // Impede adicionar sabor duplicado (case-insensitive) ou vazio
   doc.getElementById('novo-sabor-nome').value = 'frango com catupiry';
@@ -703,10 +719,14 @@ test('Admin: cria novos sabores para combos, valida regras de saboresPermitidos,
     nome: 'Combo Base', categoria: 'combos', precoM: 40, precoG: 40,
     foto: 'data:image/jpeg;base64,abc', quantidadeSabores: 2, saboresPermitidos: ['bat-1', idNovoSabor]
   });
-  const cardComboBase = doc.querySelectorAll('#lista-produtos .adm-item').find(c => c.textContent.includes('Combo Base'));
-  const btnEditarTmp = cardComboBase.querySelectorAll('button').find(b => b.textContent === 'Editar');
-  assert.ok(btnEditarTmp);
-  await btnEditarTmp.click();
+  await doc.querySelector('.adm-abas [data-aba="combos"]').click();
+  assert.equal(doc.getElementById('aba-combos').hidden, false);
+  const cardComboBase = doc.querySelectorAll('#lista-combos .adm-item').find(c => c.textContent.includes('Combo Base'));
+  const btnEditarCombo = cardComboBase.querySelectorAll('button').find(b => b.textContent === 'Editar');
+  assert.ok(btnEditarCombo);
+  await btnEditarCombo.click();
+  assert.equal(doc.getElementById('aba-produtos').hidden, false);
+  assert.equal(doc.getElementById('prod-id').value, 'combo-tmp');
 
   // Confirma que ao editar, apenas bat-1 e idNovoSabor vieram marcados
   const marcadosEdicao = doc.querySelectorAll('#lista-sabores-combo input[type="checkbox"]:checked').map(c => c.value);

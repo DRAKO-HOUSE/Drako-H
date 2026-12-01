@@ -43,7 +43,7 @@ function traduzirErroAuth(codigo) {
 
 function traduzirErroBanco(erro) {
   return /permission_denied/i.test(`${erro?.code} ${erro?.message}`)
-    ? 'Sem permissão. Confira as regras do banco e se esta conta está em admins.'
+    ? 'Sem permissão. Publique as regras atualizadas de database.rules.json no Firebase e confira se esta conta está em admins.'
     : 'Não foi possível concluir. Verifique a conexão e tente de novo.';
 }
 
@@ -126,16 +126,19 @@ function iniciarPainel() {
     renderCategorias();
     renderSelectCategoria();
     renderProdutos();
+    renderCombos();
     renderSaboresComboCheckboxes();
   });
   assinar('produtos', (v) => {
     estado.produtos = v || {};
     renderProdutos();
+    renderCombos();
     renderCategorias();
     renderSaboresComboCheckboxes();
   });
   assinar('sabores', (v) => {
     estado.sabores = v || {};
+    renderCombos();
     renderSaboresComboCheckboxes();
   });
   assinar('adicionais', (v) => { estado.adicionais = v || {}; renderAdicionais(); });
@@ -644,9 +647,13 @@ function editarProduto(id) {
   $('btn-cancelar-produto').hidden = false;
 
   // Marca apenas os sabores salvos anteriormente em saboresPermitidos.
+  const temSaboresPermitidos = Array.isArray(p.saboresPermitidos)
+    || (p.saboresPermitidos && typeof p.saboresPermitidos === 'object');
   const saboresSalvos = Array.isArray(p.saboresPermitidos)
     ? p.saboresPermitidos
-    : (p.saboresPermitidos && typeof p.saboresPermitidos === 'object' ? Object.values(p.saboresPermitidos) : []);
+    : (temSaboresPermitidos
+      ? Object.values(p.saboresPermitidos)
+      : obterSaboresCadastrados().filter(sabor => sabor.disponivel).map(sabor => sabor.id));
   renderSaboresComboCheckboxes(saboresSalvos);
 
   ajustarCamposProduto();
@@ -710,6 +717,59 @@ function linhaProduto([id, p]) {
 function renderProdutos() {
   const lista = Object.entries(estado.produtos);
   $('lista-produtos').replaceChildren(...(lista.length ? lista.map(linhaProduto) : vazio('Nenhum produto cadastrado.')));
+}
+
+function abrirAba(nome) {
+  document.querySelector(`.adm-abas [data-aba="${nome}"]`)?.click();
+}
+
+function iniciarNovoCombo() {
+  const categoriaCombo = categoriasOrdenadas().find(([, categoria]) => categoria.tipo === 'combos');
+  if (!categoriaCombo) return toast('Crie uma categoria do tipo “Combo com sabores” antes de cadastrar combos.', 'erro');
+
+  abrirAba('produtos');
+  limparFormProduto();
+  $('prod-categoria').value = categoriaCombo[0];
+  ajustarCamposProduto();
+  $('form-produto').scrollIntoView({ behavior: 'smooth' });
+  $('prod-nome').focus();
+}
+$('btn-novo-combo')?.addEventListener('click', iniciarNovoCombo);
+
+function editarCombo(id) {
+  abrirAba('produtos');
+  editarProduto(id);
+}
+
+function renderCombos() {
+  const container = $('lista-combos');
+  if (!container) return;
+
+  const combos = Object.entries(estado.produtos)
+    .filter(([, produto]) => produto && estado.categorias[produto.categoria]?.tipo === 'combos');
+
+  container.replaceChildren(...(combos.length ? combos.map(([id, combo]) => {
+    const temSaboresPermitidos = Array.isArray(combo.saboresPermitidos)
+      || (combo.saboresPermitidos && typeof combo.saboresPermitidos === 'object');
+    const saboresPermitidos = Array.isArray(combo.saboresPermitidos)
+      ? combo.saboresPermitidos
+      : (temSaboresPermitidos
+        ? Object.values(combo.saboresPermitidos)
+        : obterSaboresCadastrados().filter(sabor => sabor.disponivel).map(sabor => sabor.id));
+    const quantidadeSabores = parseInt(combo.quantidadeSabores ?? combo.qtdSabores, 10) === 1 ? 1 : 2;
+    const resumoSabores = temSaboresPermitidos
+      ? `${saboresPermitidos.length} ${saboresPermitidos.length === 1 ? 'sabor permitido' : 'sabores permitidos'}`
+      : `Todos os sabores ativos (${saboresPermitidos.length})`;
+
+    return el('article', { className: 'adm-item' },
+      el('img', { src: combo.foto || '', alt: '', loading: 'lazy' }),
+      el('div', { className: 'adm-item-info' },
+        el('strong', { text: combo.nome || 'Combo sem nome' }),
+        el('small', { text: `${formatarPreco(combo.precoM)} • Cliente escolhe ${quantidadeSabores} ${quantidadeSabores === 1 ? 'sabor' : 'sabores'}` }),
+        el('small', { text: `${resumoSabores}${combo.disponivel === false ? ' • INDISPONÍVEL' : ''}` })),
+      el('div', { className: 'adm-acoes' },
+        botaoAcao('Editar', () => editarCombo(id))));
+  }) : vazio('Nenhum combo cadastrado ainda.')));
 }
 
 // ---------- Adicionais ----------

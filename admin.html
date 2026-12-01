@@ -43,6 +43,7 @@
       <button type="button" role="tab" class="admin-tab-btn ativo" data-aba="pedidos">Pedidos <span id="badge-novos" class="adm-badge" hidden>0</span></button>
       <button type="button" role="tab" class="admin-tab-btn" data-aba="clientes">Clientes</button>
       <button type="button" role="tab" class="admin-tab-btn" data-aba="produtos">Produtos</button>
+      <button type="button" role="tab" class="admin-tab-btn" data-aba="combos">Combos</button>
       <button type="button" role="tab" class="admin-tab-btn" data-aba="adicionais">Adicionais</button>
       <button type="button" role="tab" class="admin-tab-btn" data-aba="categorias">Categorias</button>
       <button type="button" role="tab" class="admin-tab-btn" data-aba="bairros">Bairros e taxas</button>
@@ -160,6 +161,20 @@
           </div>
         </form>
         <div id="lista-produtos" class="adm-lista"></div>
+      </section>
+
+      <!-- COMBOS -->
+      <section id="aba-combos" data-aba-conteudo hidden>
+        <div class="adm-card">
+          <div class="adm-clientes-topo">
+            <div>
+              <h2 style="margin: 0;">Combos cadastrados</h2>
+              <p class="adm-dica">Configure o preço e os sabores permitidos de cada combo.</p>
+            </div>
+            <button type="button" id="btn-novo-combo" class="btn-confirmar-adicao adm-btn-peq">+ Novo combo</button>
+          </div>
+        </div>
+        <div id="lista-combos" class="adm-lista" aria-live="polite"></div>
       </section>
 
       <!-- ADICIONAIS -->
