@@ -15,7 +15,7 @@ const CHAVE_PREFS = 'drako_impressora_v1';
 const $ = (id) => document.getElementById(id);
 
 const estado = {
-  categorias: {}, produtos: {}, adicionais: {}, bairros: {},
+  categorias: {}, produtos: {}, sabores: {}, adicionais: {}, bairros: {}, clientes: {},
   entrega: { cobrarTaxa: true, modo: 'bairro', taxaUnica: 0 },
   restaurante: {},
   pedidos: new Map(),
@@ -23,6 +23,7 @@ const estado = {
   painelAtivo: false,
   impressos: new Set(),         // ids já impressos automaticamente
   fotoProduto: '',
+  saboresRecemCriados: new Set(),
   prefs: { colunas: 32, auto: false, ...lerLocal(CHAVE_PREFS, {}) }
 };
 
@@ -120,10 +121,30 @@ function assinar(caminho, aoReceber) {
 function iniciarPainel() {
   if (estado.painelAtivo) return;
   estado.painelAtivo = true;
-  assinar('categorias', (v) => { estado.categorias = v || {}; renderCategorias(); renderSelectCategoria(); renderProdutos(); });
-  assinar('produtos', (v) => { estado.produtos = v || {}; renderProdutos(); renderCategorias(); });
+  assinar('categorias', (v) => {
+    estado.categorias = v || {};
+    renderCategorias();
+    renderSelectCategoria();
+    renderProdutos();
+    renderSaboresComboCheckboxes();
+  });
+  assinar('produtos', (v) => {
+    estado.produtos = v || {};
+    renderProdutos();
+    renderCategorias();
+    renderSaboresComboCheckboxes();
+  });
+  assinar('sabores', (v) => {
+    estado.sabores = v || {};
+    renderSaboresComboCheckboxes();
+  });
   assinar('adicionais', (v) => { estado.adicionais = v || {}; renderAdicionais(); });
-  assinar('bairros', (v) => { estado.bairros = v || {}; renderBairros(); });
+  assinar('bairros', (v) => {
+    estado.bairros = v || {};
+    renderBairros();
+    renderDatalistBairrosClientes();
+  });
+  assinar('clientes', (v) => { estado.clientes = v || {}; renderClientes(); });
   assinar('configuracoes/entrega', (v) => { if (v) estado.entrega = v; renderEntrega(); });
   assinar('configuracoes/restaurante', (v) => { estado.restaurante = v || {}; renderConfig(); });
   assinar('configuracoes/statusLoja', (v) => { atualizarBotoesStatusLoja(v !== false); });
@@ -137,6 +158,9 @@ function pararPainel() {
   estado.cancelar = [];
   estado.painelAtivo = false;
   estado.pedidos.clear();
+  estado.clientes = {};
+  estado.sabores = {};
+  estado.saboresRecemCriados.clear();
   if (impressora.impressoraConectada()) impressora.desconectarImpressora();
 }
 
@@ -269,10 +293,161 @@ const nomeCategoria = (id) => estado.categorias[id]?.nome || 'Sem categoria';
 const categoriasOrdenadas = () =>
   Object.entries(estado.categorias).sort(([, a], [, b]) => (a.ordem ?? 0) - (b.ordem ?? 0));
 
+function formatarTelefone(digitos) {
+  const d = somenteDigitos(digitos).slice(0, 13);
+  if (d.length <= 2) return d;
+  if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+  if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 3)} ${d.slice(3, 7)}-${d.slice(7)}`;
+  return d;
+}
+
 function botaoAcao(texto, aoClicar, classe = '') {
   const botao = el('button', { type: 'button', text: texto, className: classe });
   botao.addEventListener('click', () => aoClicar(botao));
   return botao;
+}
+
+// ---------- Clientes ----------
+
+function renderDatalistBairrosClientes() {
+  const datalist = $('lista-bairros-clientes');
+  if (!datalist) return;
+  const nomes = Object.values(estado.bairros)
+    .map(b => b?.nome)
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  datalist.replaceChildren(...nomes.map(nome => el('option', { value: nome })));
+}
+
+function limparFormCliente() {
+  $('form-cliente').reset();
+  $('cli-telefone-original').value = '';
+  $('form-cliente').hidden = true;
+}
+
+function abrirFormCliente(telefoneChave = '') {
+  const cliente = telefoneChave ? estado.clientes[telefoneChave] : null;
+  $('cli-telefone-original').value = cliente ? telefoneChave : '';
+  $('cli-nome').value = cliente?.nome || '';
+  $('cli-telefone').value = cliente ? formatarTelefone(cliente.telefone || telefoneChave) : '';
+  $('cli-endereco').value = cliente?.endereco || '';
+  $('cli-numero').value = cliente?.numero || '';
+  $('cli-bairro').value = cliente?.bairro || '';
+  $('cli-referencia').value = cliente?.referencia || '';
+  $('titulo-cliente').textContent = cliente ? 'Editar cliente' : 'Novo cliente';
+  $('form-cliente').hidden = false;
+  $('form-cliente').scrollIntoView({ behavior: 'smooth' });
+  $('cli-nome').focus();
+}
+
+$('btn-novo-cliente')?.addEventListener('click', () => abrirFormCliente());
+$('btn-cancelar-cliente')?.addEventListener('click', limparFormCliente);
+$('busca-clientes')?.addEventListener('input', () => renderClientes());
+$('cli-telefone')?.addEventListener('input', (e) => {
+  const digitos = somenteDigitos(e.target.value);
+  e.target.value = digitos.length <= 11 ? formatarTelefone(digitos) : digitos.slice(0, 13);
+});
+
+$('form-cliente')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const telefoneOriginal = $('cli-telefone-original').value;
+  const nome = $('cli-nome').value.trim();
+  const telefone = somenteDigitos($('cli-telefone').value);
+  const endereco = $('cli-endereco').value.trim();
+  const numero = $('cli-numero').value.trim();
+  const bairro = $('cli-bairro').value.trim();
+  const referencia = $('cli-referencia').value.trim();
+
+  if (!nome) return toast('Informe o nome do cliente.', 'erro');
+  if (!/^\d{10,13}$/.test(telefone)) return toast('Informe um telefone válido com DDD (10 a 13 dígitos).', 'erro');
+
+  if (telefoneOriginal && telefone !== telefoneOriginal && estado.clientes[telefone]) {
+    if (!confirm(`Já existe outro cadastro com o telefone ${formatarTelefone(telefone)}. Deseja substituir?`)) return;
+  }
+
+  const dados = {
+    nome,
+    telefone,
+    endereco,
+    numero,
+    bairro,
+    referencia,
+    atualizadoEm: Date.now()
+  };
+
+  const operacao = () => (telefoneOriginal && telefone !== telefoneOriginal)
+    ? update(ref(db), { [`clientes/${telefone}`]: dados, [`clientes/${telefoneOriginal}`]: null })
+    : set(ref(db, `clientes/${telefone}`), dados);
+
+  if (await gravar(e.submitter, operacao, 'Cliente salvo!')) limparFormCliente();
+});
+
+function montarTextoEnderecoCliente(cliente) {
+  const partesPrincipais = [cliente.endereco, cliente.numero ? `Nº ${cliente.numero}` : ''].filter(Boolean).join(', ');
+  const comBairro = [partesPrincipais, cliente.bairro].filter(Boolean).join(' - ');
+  return comBairro || 'Endereço não informado';
+}
+
+function cartaoCliente([telefoneChave, cliente]) {
+  const digitos = somenteDigitos(cliente.telefone || telefoneChave);
+  const linkWhats = digitos
+    ? `https://wa.me/${digitos.length <= 11 ? `55${digitos}` : digitos}`
+    : '';
+  const enderecoTexto = montarTextoEnderecoCliente(cliente);
+
+  return el('article', { className: 'adm-item adm-cliente-card' },
+    el('div', { className: 'adm-item-info adm-cliente-meta' },
+      el('strong', { text: cliente.nome || 'Sem nome' }),
+      linkWhats
+        ? el('a', {
+            href: linkWhats,
+            target: '_blank',
+            rel: 'noopener',
+            className: 'adm-cliente-link',
+            text: `📱 ${formatarTelefone(digitos)}`
+          })
+        : el('small', { text: 'Telefone não informado' }),
+      el('small', { text: `📍 ${enderecoTexto}` }),
+      cliente.referencia ? el('small', { text: `📌 Ref: ${cliente.referencia}` }) : false,
+      cliente.atualizadoEm ? el('small', { text: `Atualizado em ${formatarDataHora(cliente.atualizadoEm)}` }) : false),
+    el('div', { className: 'adm-acoes' },
+      botaoAcao('Editar', () => abrirFormCliente(telefoneChave)),
+      botaoAcao('Excluir', (b) => confirm(`Excluir o cliente "${cliente.nome || formatarTelefone(telefoneChave)}"?`)
+        && gravar(b, () => remove(ref(db, `clientes/${telefoneChave}`)), 'Cliente excluído.'), 'perigo')));
+}
+
+function renderClientes() {
+  const container = $('lista-clientes');
+  if (!container) return;
+
+  const buscaTexto = ($('busca-clientes')?.value || '').trim().toLowerCase();
+  const buscaDigitos = somenteDigitos(buscaTexto);
+
+  const todos = Object.entries(estado.clientes)
+    .filter(([, c]) => c && typeof c === 'object')
+    .sort(([, a], [, b]) => (b.atualizadoEm || 0) - (a.atualizadoEm || 0)
+      || String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR'));
+
+  const filtrados = todos.filter(([chave, c]) => {
+    if (!buscaTexto) return true;
+    const nome = String(c.nome || '').toLowerCase();
+    const tel = somenteDigitos(c.telefone || chave);
+    const bateNome = nome.includes(buscaTexto);
+    const bateTel = buscaDigitos ? tel.includes(buscaDigitos) : false;
+    return bateNome || bateTel;
+  });
+
+  const contador = $('contador-clientes');
+  if (contador) {
+    contador.textContent = buscaTexto
+      ? `${filtrados.length} de ${todos.length} cliente${todos.length === 1 ? '' : 's'}`
+      : `${todos.length} cliente${todos.length === 1 ? '' : 's'} cadastrado${todos.length === 1 ? '' : 's'}`;
+  }
+
+  container.replaceChildren(...(filtrados.length
+    ? filtrados.map(cartaoCliente)
+    : vazio(buscaTexto ? 'Nenhum cliente encontrado para esta busca.' : 'Nenhum cliente cadastrado ainda.')));
 }
 
 // ---------- Produtos ----------
@@ -288,11 +463,121 @@ function renderSelectCategoria() {
 // Mostra só os campos que o tipo da categoria usa.
 function ajustarCamposProduto() {
   const tipo = estado.categorias[$('prod-categoria').value]?.tipo || 'simples';
+  const ehCombo = tipo === 'combos';
   $('grupo-preco-g').hidden = tipo !== 'batatas';
-  $('grupo-sabores').hidden = tipo !== 'combos';
+  $('grupo-sabores').hidden = !ehCombo;
+  $('grupo-sabores-combo').hidden = !ehCombo;
   $('rotulo-preco-m').textContent = tipo === 'batatas' ? 'Preço M (R$)' : 'Preço (R$)';
 }
 $('prod-categoria').addEventListener('change', ajustarCamposProduto);
+
+// Lista todos os sabores cadastrados (sabores exclusivos de combo + produtos das categorias de batatas).
+function obterSaboresCadastrados() {
+  const saboresProprios = Object.entries(estado.sabores)
+    .filter(([, s]) => s && s.nome)
+    .map(([id, s]) => ({ id, nome: s.nome, disponivel: s.disponivel !== false, origem: 'sabor' }));
+
+  const saboresBatatas = Object.entries(estado.produtos)
+    .filter(([, prod]) => prod && estado.categorias[prod.categoria]?.tipo === 'batatas')
+    .map(([id, prod]) => ({ id, nome: prod.nome, disponivel: prod.disponivel !== false, origem: 'produto' }));
+
+  return [...saboresProprios, ...saboresBatatas]
+    .sort((a, b) => String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR'));
+}
+
+// Renderiza as caixas de seleção de sabores permitidos para o combo.
+function renderSaboresComboCheckboxes(idsSelecionados = null) {
+  const container = $('lista-sabores-combo');
+  if (!container) return;
+
+  const selecionadosAtuais = idsSelecionados !== null
+    ? new Set(idsSelecionados)
+    : new Set(Array.from(container.querySelectorAll('input[type="checkbox"]:checked')).map(cb => cb.value));
+
+  estado.saboresRecemCriados.forEach(id => selecionadosAtuais.add(id));
+
+  const sabores = obterSaboresCadastrados();
+  if (!sabores.length) {
+    container.replaceChildren(el('p', {
+      className: 'adm-dica',
+      text: 'Nenhum sabor cadastrado ainda. Adicione um novo sabor acima para usar nos combos.'
+    }));
+    return;
+  }
+
+  container.replaceChildren(...sabores.map((sabor) => {
+    const marcado = selecionadosAtuais.has(sabor.id);
+    if (marcado) estado.saboresRecemCriados.delete(sabor.id);
+    const rotulo = sabor.disponivel === false ? `${sabor.nome} (indisponível)` : sabor.nome;
+    const caixa = el('input', { type: 'checkbox', name: 'sabor-combo', value: sabor.id, checked: marcado });
+    const etiqueta = el('label', { className: `adm-check adm-sabor-check${sabor.disponivel === false ? ' adm-sabor-indisponivel' : ''}` },
+      caixa,
+      el('span', { text: rotulo }));
+
+    if (sabor.origem !== 'sabor') return etiqueta;
+
+    const btnPausar = el('button', {
+      type: 'button',
+      className: 'adm-sabor-btn',
+      text: sabor.disponivel === false ? 'Ativar' : 'Pausar',
+      onclick: () => gravar(btnPausar, () => set(ref(db, `sabores/${sabor.id}/disponivel`), sabor.disponivel === false), 'Sabor atualizado.')
+    });
+    const btnExcluir = el('button', {
+      type: 'button',
+      className: 'adm-sabor-btn perigo',
+      text: '✕',
+      title: `Excluir sabor "${sabor.nome}"`,
+      'aria-label': `Excluir sabor ${sabor.nome}`,
+      onclick: () => confirm(`Excluir o sabor "${sabor.nome}"?`)
+        && gravar(btnExcluir, () => remove(ref(db, `sabores/${sabor.id}`)), 'Sabor excluído.')
+    });
+
+    return el('div', { className: 'adm-sabor-item' },
+      etiqueta,
+      el('div', { className: 'adm-sabor-acoes' }, btnPausar, btnExcluir));
+  }));
+}
+
+async function adicionarNovoSaborCombo() {
+  const campoNome = $('novo-sabor-nome');
+  const campoDesc = $('novo-sabor-desc');
+  const botao = $('btn-adicionar-sabor');
+  const nome = campoNome?.value.trim() || '';
+  const descricao = campoDesc?.value.trim() || '';
+
+  if (!nome) return toast('Digite o nome do novo sabor.', 'erro');
+  const jaExiste = obterSaboresCadastrados().some(s => s.nome.trim().toLowerCase() === nome.toLowerCase());
+  if (jaExiste) return toast('Já existe um sabor cadastrado com esse nome.', 'erro');
+
+  const id = push(ref(db, 'sabores')).key;
+  estado.saboresRecemCriados.add(id);
+  const ok = await gravar(botao, () => set(ref(db, `sabores/${id}`), { nome, descricao, disponivel: true }), 'Sabor adicionado!');
+  if (ok) {
+    if (campoNome) campoNome.value = '';
+    if (campoDesc) campoDesc.value = '';
+    campoNome?.focus();
+  } else {
+    estado.saboresRecemCriados.delete(id);
+  }
+}
+
+$('btn-adicionar-sabor')?.addEventListener('click', adicionarNovoSaborCombo);
+['novo-sabor-nome', 'novo-sabor-desc'].forEach(id => {
+  $(id)?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      adicionarNovoSaborCombo();
+    }
+  });
+});
+
+function alterarTodosSaboresCombo(marcar) {
+  document.querySelectorAll('#lista-sabores-combo input[type="checkbox"]').forEach(cb => {
+    cb.checked = marcar;
+  });
+}
+$('btn-marcar-todos-sabores')?.addEventListener('click', () => alterarTodosSaboresCombo(true));
+$('btn-desmarcar-todos-sabores')?.addEventListener('click', () => alterarTodosSaboresCombo(false));
 
 // Reduz a foto antes de guardar no banco (as imagens ficam em base64, como já era).
 function comprimirImagem(arquivo, max = 500, qualidade = 0.75) {
@@ -329,11 +614,13 @@ $('prod-foto').addEventListener('change', async (e) => {
 function limparFormProduto() {
   $('form-produto').reset();
   $('prod-id').value = '';
+  $('prod-sabores').value = '2';
   $('prod-disponivel').checked = true;
   $('prod-preview').hidden = true;
   estado.fotoProduto = '';
   $('titulo-produto').textContent = 'Novo produto';
   $('btn-cancelar-produto').hidden = true;
+  renderSaboresComboCheckboxes([]);
   ajustarCamposProduto();
 }
 $('btn-cancelar-produto').addEventListener('click', limparFormProduto);
@@ -346,7 +633,8 @@ function editarProduto(id) {
   $('prod-categoria').value = p.categoria || '';
   $('prod-preco-m').value = p.precoM ?? '';
   $('prod-preco-g').value = p.precoG ?? '';
-  $('prod-sabores').value = p.qtdSabores || 2;
+  const qtdSalva = parseInt(p.quantidadeSabores ?? p.qtdSabores, 10) === 1 ? '1' : '2';
+  $('prod-sabores').value = qtdSalva;
   $('prod-disponivel').checked = p.disponivel !== false;
   $('prod-destaque').checked = !!p.destaque;
   estado.fotoProduto = p.foto || '';
@@ -354,6 +642,13 @@ function editarProduto(id) {
   $('prod-preview').hidden = !estado.fotoProduto;
   $('titulo-produto').textContent = 'Editar produto';
   $('btn-cancelar-produto').hidden = false;
+
+  // Marca apenas os sabores salvos anteriormente em saboresPermitidos.
+  const saboresSalvos = Array.isArray(p.saboresPermitidos)
+    ? p.saboresPermitidos
+    : (p.saboresPermitidos && typeof p.saboresPermitidos === 'object' ? Object.values(p.saboresPermitidos) : []);
+  renderSaboresComboCheckboxes(saboresSalvos);
+
   ajustarCamposProduto();
   $('form-produto').scrollIntoView({ behavior: 'smooth' });
 }
@@ -368,12 +663,30 @@ $('form-produto').addEventListener('submit', async (e) => {
   if (!categoria) return toast('Escolha uma categoria (crie uma na aba Categorias, se precisar).', 'erro');
   if (!(precoM >= 0)) return toast('Informe um preço válido (zero ou maior).', 'erro');
   if (!estado.fotoProduto) return toast('Escolha uma imagem para o produto.', 'erro');
+
+  const tipoCategoria = estado.categorias[categoria]?.tipo || 'simples';
+  const ehCombo = tipoCategoria === 'combos';
+  const quantidadeSabores = parseInt($('prod-sabores').value, 10) === 1 ? 1 : 2;
+  const saboresPermitidos = Array.from(document.querySelectorAll('#lista-sabores-combo input[type="checkbox"]:checked'))
+    .map(cb => cb.value);
+
+  if (ehCombo) {
+    if (saboresPermitidos.length === 0) {
+      return toast('Marque pelo menos 1 sabor disponível neste combo.', 'erro');
+    }
+    if (quantidadeSabores === 2 && saboresPermitidos.length < 2) {
+      return toast('Para combo com 2 sabores, marque pelo menos 2 sabores disponíveis.', 'erro');
+    }
+  }
+
   const id = $('prod-id').value || push(ref(db, 'produtos')).key;
   const dados = {
     nome, categoria, precoM, foto: estado.fotoProduto,
     descricao: $('prod-desc').value.trim(),
     precoG: precoG >= 0 ? precoG : precoM,
-    qtdSabores: parseInt($('prod-sabores').value, 10) || 2,
+    quantidadeSabores: ehCombo ? quantidadeSabores : null,
+    qtdSabores: ehCombo ? quantidadeSabores : 2,
+    saboresPermitidos: ehCombo ? saboresPermitidos : null,
     disponivel: $('prod-disponivel').checked,
     destaque: $('prod-destaque').checked
   };

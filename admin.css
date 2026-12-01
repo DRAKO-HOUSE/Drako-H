@@ -579,3 +579,151 @@
   font-weight: 700;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
 }
+
+/* ==========================================================================
+   SABORES PERMITIDOS POR COMBO & ABA CLIENTES
+   ========================================================================== */
+
+.adm-sabores-combo {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--borda-suave);
+  background: var(--cinza-fundo);
+}
+
+.adm-sabores-topo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.adm-sabores-titulo {
+  margin: 0 !important;
+  font-size: 0.9rem !important;
+}
+
+.adm-sabores-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.adm-sabores-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.adm-novo-sabor {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+  margin-top: 8px;
+  align-items: center;
+}
+
+@media (max-width: 640px) {
+  .adm-novo-sabor {
+    grid-template-columns: 1fr;
+  }
+}
+
+.adm-sabor-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--borda-suave);
+  background: var(--superficie-card);
+}
+
+.adm-sabor-item .adm-sabor-check {
+  border: none;
+  padding: 2px 4px;
+  background: transparent;
+  flex: 1;
+  min-width: 0;
+}
+
+.adm-sabor-acoes {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.adm-sabor-btn {
+  border: 1px solid var(--borda-suave);
+  background: transparent;
+  color: var(--texto-mutado);
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 32px;
+}
+
+.adm-sabor-btn.perigo {
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+
+.adm-sabor-check {
+  margin: 0 !important;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--borda-suave);
+  background: var(--superficie-card);
+  cursor: pointer;
+}
+
+.adm-sabor-indisponivel {
+  opacity: 0.65;
+}
+
+.adm-clientes-barra {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.adm-clientes-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.adm-clientes-topo h2 {
+  font-size: 1.05rem;
+}
+
+.adm-cliente-card {
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.adm-cliente-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.adm-cliente-link {
+  color: var(--vermelho-principal, #516e03);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.adm-cliente-link:hover {
+  text-decoration: underline;
+}

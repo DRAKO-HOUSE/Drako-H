@@ -17,7 +17,7 @@
    /configuracoes/statusLoja -> true/false
    /configuracoes/visual     -> cores, logo, textos do cabeçalho
    /configuracoes/entrega    -> { cobrarTaxa, modo: 'unica'|'bairro', taxaUnica }
-   /clientes/{telefone}      -> dados do cliente (só o admin lê)
+   /clientes/{telefone}      -> dados do cliente (site lê/grava por telefone; admin lista todos)
    /pedidos/{id}             -> pedido completo (só o admin lê)
    /pedidosStatus/{id}       -> cópia sem dados pessoais, para "Meus pedidos"
    /admins/{uid}: true       -> contas com acesso ao painel
@@ -96,6 +96,7 @@ function gravarLocal(chave, valor) {
 
 // Estado compartilhado entre o cardápio e o painel
 let dadosProdutos = {};
+let listaSabores = {};
 let listaAdicionais = {};
 let categoriasCardapio = lerLocal(CACHE_KEY_CATEGORIAS) || { ...CATEGORIAS_PADRAO };
 let configEntregaBruta = lerLocal(CACHE_KEY_ENTREGA);      // null = entrega ainda não configurada no painel
@@ -229,12 +230,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- Cache Local e Estados de Carregamento ---
     const CACHE_KEY_PRODUTOS = 'drako_cache_produtos_v1';
+    const CACHE_KEY_SABORES = 'drako_cache_sabores_v1';
     const CACHE_KEY_ADICIONAIS = 'drako_cache_adicionais_v1';
 
     function carregarCacheLocal() {
         try {
             const cachedProdutos = localStorage.getItem(CACHE_KEY_PRODUTOS);
+            const cachedSabores = localStorage.getItem(CACHE_KEY_SABORES);
             const cachedAdicionais = localStorage.getItem(CACHE_KEY_ADICIONAIS);
+            if (cachedSabores) {
+                listaSabores = JSON.parse(cachedSabores) || {};
+            }
             if (cachedAdicionais) {
                 listaAdicionais = JSON.parse(cachedAdicionais) || {};
             }
@@ -434,6 +440,18 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    function monitorarSabores() {
+        if (!firebaseDisponivel()) return;
+        firebase.database().ref('sabores').on('value', (snapshot) => {
+            listaSabores = Object.fromEntries(
+                Object.entries(snapshot.val() || {}).filter(([, s]) => s && s.nome && s.disponivel !== false)
+            );
+            salvarCacheLocal(CACHE_KEY_SABORES, listaSabores);
+        }, (error) => {
+            console.error('Erro ao escutar sabores:', error);
+        });
+    }
+
     function carregarCardapio() {
         if (!firebaseDisponivel()) return;
 
@@ -530,7 +548,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
             `;
             acaoHtml = `
-                <button class="btn-card-adicionar" onclick='abrirModalSabores(${JSON.stringify({ id, ...produto })})'>
+                <button class="btn-card-adicionar" onclick="abrirModalSabores('${esc(id)}')">
                     <span>Sabores</span>
                 </button>
             `;
@@ -779,28 +797,60 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let comboAtualParaSelecao = {};
 
-    window.abrirModalSabores = (produtoCombo) => {
+    function obterSaboresPermitidosCombo(produtoCombo) {
+        // Sabores ativos = sabores exclusivos de combo (/sabores) + produtos disponíveis de categorias "batatas"
+        const saboresProprios = Object.entries(listaSabores || {})
+            .filter(([, s]) => s && s.nome && s.disponivel !== false);
+        const saboresBatatas = Object.entries(dadosProdutos || {})
+            .filter(([, prod]) => prod && prod.disponivel !== false && categoriasCardapio[prod.categoria] && tipoDoProduto(prod) === 'batatas');
+
+        const todosSaboresAtivos = [...saboresProprios, ...saboresBatatas]
+            .sort(([, a], [, b]) => String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR'));
+
+        const brutoPermitidos = produtoCombo?.saboresPermitidos;
+        const listaPermitidos = Array.isArray(brutoPermitidos)
+            ? brutoPermitidos
+            : (brutoPermitidos && typeof brutoPermitidos === 'object' ? Object.values(brutoPermitidos) : null);
+
+        // Compatibilidade: combos antigos sem saboresPermitidos continuam exibindo todos os sabores
+        if (!listaPermitidos) return todosSaboresAtivos;
+
+        const conjuntoPermitidos = new Set(listaPermitidos);
+        return todosSaboresAtivos.filter(([idSabor]) => conjuntoPermitidos.has(idSabor));
+    }
+
+    window.abrirModalSabores = (produtoOuId) => {
+        const produtoCombo = typeof produtoOuId === 'string'
+            ? (dadosProdutos[produtoOuId] ? { id: produtoOuId, ...dadosProdutos[produtoOuId] } : null)
+            : produtoOuId;
+        if (!produtoCombo) return;
+
         comboAtualParaSelecao = produtoCombo;
-        const maxSabores = parseInt(produtoCombo.qtdSabores) || 2;
+        const maxSabores = parseInt(produtoCombo.quantidadeSabores ?? produtoCombo.qtdSabores, 10) || 2;
         const modal = document.getElementById('modal-combo-sabores');
+        const descricaoEl = document.getElementById('modal-combo-descricao');
+        const btnConfirmar = document.getElementById('btn-confirmar-combo');
         document.getElementById('modal-combo-titulo').textContent = `${produtoCombo.nome}`;
-        document.getElementById('modal-combo-descricao').textContent = maxSabores === 1
-            ? `Selecione 1 sabor de batata para o seu combo:`
-            : `Selecione exatamente ${maxSabores} sabores de batata:`;
+
+        const atualizarDescricaoSabores = (qtdMarcada) => {
+            if (!descricaoEl) return;
+            descricaoEl.textContent = maxSabores === 1
+                ? `Selecione 1 sabor de batata (${qtdMarcada}/1):`
+                : `Selecione exatamente ${maxSabores} sabores de batata (${qtdMarcada}/${maxSabores}):`;
+        };
+        atualizarDescricaoSabores(0);
 
         const opcoesContainer = document.getElementById('combo-sabores-opcoes');
         opcoesContainer.innerHTML = '<p style="color:#666; padding:15px; text-align:center;">Carregando sabores disponíveis...</p>';
 
-        // Sabores = produtos das categorias do tipo "batatas" (já carregados em tempo real)
-        (() => {
-            const batatas = Object.values(dadosProdutos).filter(p => p && categoriasCardapio[p.categoria] && tipoDoProduto(p) === 'batatas');
-            if (batatas.length === 0) {
-                opcoesContainer.innerHTML = '<p style="padding:15px; text-align:center;">Nenhum sabor de batata encontrado.</p>';
-                return;
-            }
-
+        const saboresDisponiveis = obterSaboresPermitidosCombo(produtoCombo);
+        if (saboresDisponiveis.length === 0) {
+            opcoesContainer.innerHTML = '<p style="padding:15px; text-align:center;">Nenhum sabor disponível para este combo no momento.</p>';
+            if (btnConfirmar) btnConfirmar.disabled = true;
+        } else {
+            if (btnConfirmar) btnConfirmar.disabled = false;
             opcoesContainer.innerHTML = '';
-            batatas.forEach(batata => {
+            saboresDisponiveis.forEach(([, batata]) => {
                 const label = document.createElement('label');
                 label.className = 'adicional-custom-item';
                 label.style.marginBottom = '8px';
@@ -825,13 +875,14 @@ document.addEventListener('DOMContentLoaded', () => {
                     } else {
                         label.classList.toggle('ativo', event.target.checked);
                     }
+                    atualizarDescricaoSabores(opcoesContainer.querySelectorAll('input:checked').length);
                 };
 
                 opcoesContainer.appendChild(label);
             });
-        })();
+        }
 
-        document.getElementById('btn-confirmar-combo').onclick = adicionarComboComSaboresAoCarrinho;
+        if (btnConfirmar) btnConfirmar.onclick = adicionarComboComSaboresAoCarrinho;
         modal.style.display = 'flex';
     };
 
@@ -841,7 +892,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function adicionarComboComSaboresAoCarrinho() {
         const selecionados = document.querySelectorAll('#combo-sabores-opcoes input:checked');
-        const maxSabores = parseInt(comboAtualParaSelecao.qtdSabores) || 2;
+        const maxSabores = parseInt(comboAtualParaSelecao.quantidadeSabores ?? comboAtualParaSelecao.qtdSabores, 10) || 2;
 
         if (selecionados.length !== maxSabores) {
             alert(maxSabores === 1 ? `Por favor, escolha 1 sabor.` : `Por favor, escolha exatamente ${maxSabores} sabores.`);
@@ -856,6 +907,7 @@ document.addEventListener('DOMContentLoaded', () => {
             idProduto: comboAtualParaSelecao.id,
             qtd: 1,
             nome: nomeCompleto,
+            sabores: saboresEscolhidos,
             tamanho: null,
             precoBase: parseFloat(comboAtualParaSelecao.precoM),
             adicionais: [],
@@ -999,20 +1051,21 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function temEnderecoCompleto(cliente) {
-        return !!(cliente && cliente.endereco && cliente.numero && (cliente.bairroId || cliente.bairroNome));
+        return !!(cliente && cliente.endereco && cliente.numero && (cliente.bairroId || cliente.bairroNome || cliente.bairro));
     }
 
     // Seleciona o bairro salvo: pelo id ou, se o id mudou, pelo nome
     function selecionarBairroSalvo(cliente) {
         const seletor = document.getElementById('bairro');
         const campoTexto = document.getElementById('bairro-texto');
+        const nomeBairro = cliente.bairroNome || cliente.bairro || '';
         if (bairrosOrdenados().length === 0) {
-            if (campoTexto) campoTexto.value = cliente.bairroNome || '';
-            return !!cliente.bairroNome;
+            if (campoTexto) campoTexto.value = nomeBairro;
+            return !!nomeBairro;
         }
         let id = cliente.bairroId && bairrosEntrega[cliente.bairroId] ? cliente.bairroId : '';
-        if (!id && cliente.bairroNome) {
-            const achado = bairrosOrdenados().find(([, b]) => b.nome.toLowerCase() === String(cliente.bairroNome).toLowerCase());
+        if (!id && nomeBairro) {
+            const achado = bairrosOrdenados().find(([, b]) => b.nome.toLowerCase() === String(nomeBairro).toLowerCase());
             if (achado) id = achado[0];
         }
         if (seletor) {
@@ -1038,6 +1091,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (el && !el.value && valor) el.value = valor;
         });
 
+        if (cliente.telefone) ultimoTelefoneBuscado = somenteDigitos(cliente.telefone);
+
         if (temEnderecoCompleto(cliente)) {
             document.getElementById('endereco-cliente').value = cliente.endereco || '';
             document.getElementById('numero-casa').value = cliente.numero || '';
@@ -1047,6 +1102,82 @@ document.addEventListener('DOMContentLoaded', () => {
             // Mostra o cartão "Entregar em" só se o bairro salvo ainda existe
             mostrarModoEndereco(bairroOk ? 'cartao' : 'campos');
         }
+    }
+
+    // Busca o cliente pelo telefone no Firebase e preenche os campos para conferência/edição.
+    let ultimoTelefoneBuscado = '';
+    let timerBuscaCliente = null;
+    async function buscarClientePorTelefone(telefoneDigitos) {
+        if (!firebaseDisponivel() || !telefoneValido(telefoneDigitos)) return;
+        ultimoTelefoneBuscado = telefoneDigitos;
+        try {
+            const snapshot = await firebase.database().ref(`clientes/${telefoneDigitos}`).once('value');
+            if (!snapshot.exists()) return;
+
+            // Garante que o cliente não mudou o telefone enquanto a busca ocorria
+            const digitadoAgora = somenteDigitos(document.getElementById('telefone-cliente')?.value);
+            if (digitadoAgora !== telefoneDigitos) return;
+
+            const dados = snapshot.val() || {};
+            const campoNome = document.getElementById('nome-cliente');
+            const campoEndereco = document.getElementById('endereco-cliente');
+            const campoNumero = document.getElementById('numero-casa');
+            const campoReferencia = document.getElementById('ponto-referencia');
+
+            if (campoNome && dados.nome) campoNome.value = dados.nome;
+            if (campoEndereco && dados.endereco !== undefined) campoEndereco.value = dados.endereco || '';
+            if (campoNumero && dados.numero !== undefined) campoNumero.value = dados.numero || '';
+            if (campoReferencia && dados.referencia !== undefined) campoReferencia.value = dados.referencia || '';
+
+            selecionarBairroSalvo(dados);
+            calcularFrete();
+
+            // Mantém os campos abertos para o cliente revisar e alterar qualquer dado antes de enviar
+            if (temEnderecoCompleto(dados)) {
+                mostrarModoEndereco('campos');
+            }
+
+            const bairroAtual = bairroSelecionado();
+            gravarLocal(CHAVE_CLIENTE, {
+                nome: dados.nome || campoNome?.value.trim() || '',
+                telefone: telefoneDigitos,
+                endereco: dados.endereco || '',
+                numero: dados.numero || '',
+                bairroId: bairroAtual ? bairroAtual.id : '',
+                bairroNome: dados.bairro || (bairroAtual ? bairroAtual.nome : ''),
+                referencia: dados.referencia || ''
+            });
+
+            mostrarToast('✅ Cadastro encontrado! Confira seus dados.');
+        } catch (err) {
+            console.warn('Não foi possível buscar o cadastro pelo telefone:', err);
+        }
+    }
+
+    function configurarBuscaClientePorTelefone() {
+        const campoTelefone = document.getElementById('telefone-cliente');
+        if (!campoTelefone) return;
+
+        campoTelefone.addEventListener('input', () => {
+            clearTimeout(timerBuscaCliente);
+            const digitos = somenteDigitos(campoTelefone.value);
+            if (!telefoneValido(digitos)) {
+                ultimoTelefoneBuscado = '';
+                return;
+            }
+            if (digitos === ultimoTelefoneBuscado) return;
+            timerBuscaCliente = setTimeout(() => {
+                buscarClientePorTelefone(digitos);
+            }, 450);
+        });
+
+        campoTelefone.addEventListener('blur', () => {
+            clearTimeout(timerBuscaCliente);
+            const digitos = somenteDigitos(campoTelefone.value);
+            if (telefoneValido(digitos) && digitos !== ultimoTelefoneBuscado) {
+                buscarClientePorTelefone(digitos);
+            }
+        });
     }
 
     // 'cartao' = mostra o endereço salvo resumido; 'campos' = mostra o formulário
@@ -1106,14 +1237,24 @@ document.addEventListener('DOMContentLoaded', () => {
                 referencia: dados.referencia
             };
         gravarLocal(CHAVE_CLIENTE, cliente);
+        ultimoTelefoneBuscado = cliente.telefone;
 
         if (!firebaseDisponivel()) return;
-        firebase.database().ref(`clientes/${cliente.telefone}`).set({
+        const refCliente = firebase.database().ref(`clientes/${cliente.telefone}`);
+        if (dados.tipo === 'retirada' && !temEnderecoCompleto(cliente)) {
+            refCliente.update({
+                nome: cliente.nome || '',
+                telefone: cliente.telefone,
+                atualizadoEm: Date.now()
+            }).catch(err => console.warn('Cadastro do cliente não foi salvo no Firebase:', err));
+            return;
+        }
+        refCliente.set({
             nome: cliente.nome || '',
             telefone: cliente.telefone,
             endereco: cliente.endereco || '',
             numero: cliente.numero || '',
-            bairro: cliente.bairroNome || '',
+            bairro: cliente.bairroNome || cliente.bairro || '',
             referencia: cliente.referencia || '',
             atualizadoEm: Date.now()
         }).catch(err => console.warn('Cadastro do cliente não foi salvo no Firebase:', err));
@@ -1655,11 +1796,13 @@ document.addEventListener('DOMContentLoaded', () => {
         renderizarSkeletonsIniciais();
     }
     popularSelectBairros();
+    configurarBuscaClientePorTelefone();
     document.getElementById('bairro-texto')?.addEventListener('input', () => calcularFrete());
     atualizarBotaoMeusPedidos();
     monitorarCategorias();
     monitorarEntrega();
     monitorarAdicionais();
+    monitorarSabores();
     carregarCardapio();
 });
 

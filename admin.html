@@ -41,6 +41,7 @@
 
     <nav class="adm-abas" role="tablist" aria-label="Seções do painel">
       <button type="button" role="tab" class="admin-tab-btn ativo" data-aba="pedidos">Pedidos <span id="badge-novos" class="adm-badge" hidden>0</span></button>
+      <button type="button" role="tab" class="admin-tab-btn" data-aba="clientes">Clientes</button>
       <button type="button" role="tab" class="admin-tab-btn" data-aba="produtos">Produtos</button>
       <button type="button" role="tab" class="admin-tab-btn" data-aba="adicionais">Adicionais</button>
       <button type="button" role="tab" class="admin-tab-btn" data-aba="categorias">Categorias</button>
@@ -54,6 +55,58 @@
       <!-- PEDIDOS -->
       <section id="aba-pedidos" data-aba-conteudo>
         <div id="lista-pedidos" class="adm-lista" aria-live="polite"><p class="adm-vazio">Carregando pedidos...</p></div>
+      </section>
+
+      <!-- CLIENTES -->
+      <section id="aba-clientes" data-aba-conteudo hidden>
+        <form id="form-cliente" class="adm-card adm-form" novalidate hidden>
+          <h2 id="titulo-cliente">Editar cliente</h2>
+          <input type="hidden" id="cli-telefone-original">
+          <div class="adm-linha">
+            <div>
+              <label for="cli-nome">Nome</label>
+              <input type="text" id="cli-nome" class="form-input" maxlength="120" required>
+            </div>
+            <div>
+              <label for="cli-telefone">Telefone (WhatsApp)</label>
+              <input type="tel" id="cli-telefone" class="form-input" inputmode="tel" maxlength="20" placeholder="(74) 9 9999-9999" required>
+            </div>
+          </div>
+          <label for="cli-endereco">Endereço (rua / avenida)</label>
+          <input type="text" id="cli-endereco" class="form-input" maxlength="200">
+          <div class="adm-linha">
+            <div>
+              <label for="cli-numero">Número</label>
+              <input type="text" id="cli-numero" class="form-input" maxlength="20">
+            </div>
+            <div>
+              <label for="cli-bairro">Bairro</label>
+              <input type="text" id="cli-bairro" class="form-input" maxlength="60" list="lista-bairros-clientes">
+              <datalist id="lista-bairros-clientes"></datalist>
+            </div>
+          </div>
+          <label for="cli-referencia">Ponto de referência</label>
+          <input type="text" id="cli-referencia" class="form-input" maxlength="200">
+          <div class="adm-acoes">
+            <button type="submit" class="btn-confirmar-adicao">Salvar cliente</button>
+            <button type="button" id="btn-cancelar-cliente" class="btn-secundario">Cancelar</button>
+          </div>
+        </form>
+
+        <div class="adm-card adm-clientes-barra">
+          <div class="adm-clientes-topo">
+            <div>
+              <h2 style="margin: 0;">Clientes cadastrados</h2>
+              <small id="contador-clientes" class="adm-dica">0 clientes</small>
+            </div>
+            <button type="button" id="btn-novo-cliente" class="btn-secundario adm-btn-peq">+ Novo cliente</button>
+          </div>
+          <input type="search" id="busca-clientes" class="form-input" placeholder="Buscar por nome ou telefone..." autocomplete="off">
+        </div>
+
+        <div id="lista-clientes" class="adm-lista" aria-live="polite">
+          <p class="adm-vazio">Carregando clientes...</p>
+        </div>
       </section>
 
       <!-- PRODUTOS -->
@@ -72,8 +125,29 @@
               <input type="number" id="prod-preco-m" class="form-input" step="0.01" min="0" required></div>
             <div id="grupo-preco-g"><label for="prod-preco-g">Preço G (R$)</label>
               <input type="number" id="prod-preco-g" class="form-input" step="0.01" min="0"></div>
-            <div id="grupo-sabores"><label for="prod-sabores">Qtd. de sabores</label>
-              <input type="number" id="prod-sabores" class="form-input" min="1" max="10" value="2"></div>
+            <div id="grupo-sabores">
+              <label for="prod-sabores">Quantidade de sabores que o cliente escolhe</label>
+              <select id="prod-sabores" class="form-select">
+                <option value="1">1 sabor</option>
+                <option value="2" selected>2 sabores</option>
+              </select>
+            </div>
+          </div>
+          <div id="grupo-sabores-combo" class="adm-sabores-combo" hidden>
+            <div class="adm-sabores-topo">
+              <label class="adm-sabores-titulo">Sabores disponíveis neste combo</label>
+              <div class="adm-sabores-botoes">
+                <button type="button" id="btn-marcar-todos-sabores" class="btn-secundario adm-btn-peq">Marcar todos</button>
+                <button type="button" id="btn-desmarcar-todos-sabores" class="btn-secundario adm-btn-peq">Desmarcar todos</button>
+              </div>
+            </div>
+            <p class="adm-dica">Marque os sabores permitidos ou adicione novos sabores para os combos abaixo.</p>
+            <div class="adm-novo-sabor">
+              <input type="text" id="novo-sabor-nome" class="form-input" maxlength="80" placeholder="Nome do novo sabor (ex: Frango com Catupiry)">
+              <input type="text" id="novo-sabor-desc" class="form-input" maxlength="300" placeholder="Descrição (opcional)">
+              <button type="button" id="btn-adicionar-sabor" class="btn-confirmar-adicao adm-btn-peq">+ Adicionar sabor</button>
+            </div>
+            <div id="lista-sabores-combo" class="adm-sabores-lista"></div>
           </div>
           <label for="prod-foto">Imagem</label>
           <input type="file" id="prod-foto" accept="image/*" class="form-input">
