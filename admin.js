@@ -874,6 +874,7 @@ function renderEntrega() {
   const modo = modoAtualTaxa();
   document.querySelectorAll('input[name="modo-taxa"]').forEach(r => { r.checked = r.value === modo; });
   $('taxa-unica').value = estado.entrega.taxaUnica ?? 0;
+  $('pedido-minimo').value = estado.entrega.pedidoMinimo ?? 0;
   $('grupo-taxa-unica').hidden = modo !== 'unica';
 }
 document.querySelectorAll('input[name="modo-taxa"]').forEach(r =>
@@ -883,10 +884,17 @@ $('form-entrega').addEventListener('submit', async (e) => {
   e.preventDefault();
   const escolhido = document.querySelector('input[name="modo-taxa"]:checked')?.value;
   const taxaUnica = parseFloat($('taxa-unica').value) || 0;
+  const pedidoMinimo = parseFloat($('pedido-minimo').value) || 0;
   if (!escolhido) return toast('Escolha como a taxa será cobrada.', 'erro');
   if (taxaUnica < 0) return toast('A taxa não pode ser negativa.', 'erro');
+  if (pedidoMinimo < 0) return toast('O pedido mínimo não pode ser negativo.', 'erro');
   // "Sem taxa" desliga a cobrança e preserva o modo anterior (as regras exigem o campo).
-  const config = { cobrarTaxa: escolhido !== 'sem', modo: escolhido === 'sem' ? estado.entrega.modo || 'bairro' : escolhido, taxaUnica };
+  const config = {
+    cobrarTaxa: escolhido !== 'sem',
+    modo: escolhido === 'sem' ? estado.entrega.modo || 'bairro' : escolhido,
+    taxaUnica: Number(taxaUnica.toFixed(2)),
+    pedidoMinimo: Number(pedidoMinimo.toFixed(2))
+  };
   await gravar(e.submitter, () => set(ref(db, 'configuracoes/entrega'), config), 'Taxa de entrega salva!');
 });
 

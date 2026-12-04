@@ -1446,6 +1446,23 @@ body {
   margin-top: 4px;
 }
 
+.pedido-minimo-aviso {
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fff3cd;
+  color: #7a5700;
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.btn-enviar-whatsapp:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  filter: grayscale(0.15);
+}
+
 .btn-enviar-whatsapp {
   width: 100%;
   background: var(--verde-whatsapp);

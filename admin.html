@@ -231,6 +231,9 @@
             <label for="taxa-unica">Valor da taxa única (R$)</label>
             <input type="number" id="taxa-unica" class="form-input" step="0.01" min="0" value="0">
           </div>
+          <label for="pedido-minimo">Valor mínimo para fazer pedido (R$)</label>
+          <input type="number" id="pedido-minimo" class="form-input" step="0.01" min="0" value="0" placeholder="Ex: 20,00">
+          <p class="adm-dica">Use R$ 0,00 para não exigir valor mínimo. O mínimo considera o valor dos itens, sem a taxa de entrega.</p>
           <button type="submit" class="btn-confirmar-adicao">Salvar taxa de entrega</button>
         </form>
         <form id="form-bairro" class="adm-card adm-form" novalidate>

@@ -359,6 +359,7 @@
 
                     <!-- Resumo Financeiro -->
                     <div class="resumo-financeiro-box">
+                        <div id="aviso-pedido-minimo" class="pedido-minimo-aviso" style="display: none;"></div>
                         <div class="resumo-linha">
                             <span>Itens (<span id="total-itens">0</span>):</span>
                             <span>R$ <span id="preco-subtotal">0,00</span></span>
@@ -505,6 +506,11 @@
                                     <label class="form-label" for="entrega-taxa-unica" style="display: block; margin-bottom: 4px;">Valor da taxa para todos os bairros (R$):</label>
                                     <input type="number" step="0.01" min="0" id="entrega-taxa-unica" class="form-input" placeholder="Ex: 5,00">
                                 </div>
+                            </div>
+                            <div style="margin-top: 12px;">
+                                <label class="form-label" for="entrega-pedido-minimo" style="display: block; margin-bottom: 4px;">Valor mínimo para fazer pedido (R$):</label>
+                                <input type="number" step="0.01" min="0" id="entrega-pedido-minimo" class="form-input" placeholder="Ex: 20,00">
+                                <p class="admin-dica" style="margin: 6px 0 0;">Use R$ 0,00 para não exigir mínimo. O mínimo considera os itens, sem a taxa de entrega.</p>
                             </div>
                             <button type="button" onclick="salvarConfigEntrega()" class="btn-confirmar-adicao" style="width: 100%; justify-content: center; margin-top: 12px;">Salvar Configuração de Entrega</button>
                         </div>

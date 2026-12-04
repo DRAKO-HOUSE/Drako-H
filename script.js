@@ -60,7 +60,7 @@ const BAIRROS_PADRAO = {
     'vicente-ferreira': { nome: 'Vicente Ferreira', taxa: 0 }
 };
 
-const CONFIG_ENTREGA_PADRAO = { cobrarTaxa: true, modo: 'bairro', taxaUnica: 0 };
+const CONFIG_ENTREGA_PADRAO = { cobrarTaxa: true, modo: 'bairro', taxaUnica: 0, pedidoMinimo: 0 };
 
 const STATUS_PEDIDO = ['Novo', 'Em preparo', 'Saiu para entrega', 'Entregue', 'Cancelado'];
 const STATUS_ATIVOS = ['Novo', 'Em preparo', 'Saiu para entrega'];
@@ -1270,6 +1270,30 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const flutuanteValor = document.getElementById('preco-total-flutuante');
         if (flutuanteValor) flutuanteValor.innerText = totalFinal.toFixed(2).replace('.', ',');
+        atualizarAvisoPedidoMinimo();
+    }
+
+    function atualizarAvisoPedidoMinimo() {
+        const minimo = parseFloat(configEntrega.pedidoMinimo) || 0;
+        const aviso = document.getElementById('aviso-pedido-minimo');
+        const botao = document.getElementById('btn-finalizar');
+        const atingiu = precoTotalProdutos >= minimo;
+
+        if (aviso) {
+            if (minimo > 0 && !atingiu) {
+                const falta = minimo - precoTotalProdutos;
+                aviso.style.display = 'block';
+                aviso.textContent = `Adicione mais ${formatarPreco(Math.max(0, falta))} para atingir o pedido mínimo de ${formatarPreco(minimo)}.`;
+            } else {
+                aviso.style.display = 'none';
+                aviso.textContent = '';
+            }
+        }
+
+        if (botao) {
+            botao.disabled = minimo > 0 && !atingiu;
+            botao.setAttribute('aria-disabled', botao.disabled ? 'true' : 'false');
+        }
     }
 
     // --- Modal do Carrinho / Checkout ---
@@ -1413,6 +1437,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (totalItens === 0) {
             alert("Sua sacola está vazia!");
+            return;
+        }
+
+        const pedidoMinimo = parseFloat(configEntrega.pedidoMinimo) || 0;
+        if (pedidoMinimo > 0 && precoTotalProdutos < pedidoMinimo) {
+            const falta = pedidoMinimo - precoTotalProdutos;
+            alert(`Pedido mínimo de ${formatarPreco(pedidoMinimo)}. Adicione mais ${formatarPreco(falta)} ao pedido.`);
+            atualizarAvisoPedidoMinimo();
             return;
         }
 
@@ -2628,6 +2660,7 @@ let modoTaxaEdicao = 'bairro';
 function carregarConfigEntregaAdmin() {
     document.getElementById('entrega-cobrar-taxa').checked = !!configEntrega.cobrarTaxa;
     document.getElementById('entrega-taxa-unica').value = configEntrega.taxaUnica || '';
+    document.getElementById('entrega-pedido-minimo').value = configEntrega.pedidoMinimo || 0;
     selecionarModoTaxa(configEntrega.modo === 'unica' ? 'unica' : 'bairro');
     atualizarFormularioEntregaAdmin();
 }
@@ -2648,11 +2681,22 @@ window.salvarConfigEntrega = function () {
     const cobrarTaxa = document.getElementById('entrega-cobrar-taxa').checked;
     const textoTaxa = document.getElementById('entrega-taxa-unica').value;
     const taxaUnica = parseFloat(String(textoTaxa).replace(',', '.')) || 0;
+    const textoPedidoMinimo = document.getElementById('entrega-pedido-minimo').value;
+    const pedidoMinimo = parseFloat(String(textoPedidoMinimo).replace(',', '.')) || 0;
     if (taxaUnica < 0) {
         alert('A taxa não pode ser negativa.');
         return;
     }
-    const config = { cobrarTaxa, modo: modoTaxaEdicao, taxaUnica: Number(taxaUnica.toFixed(2)) };
+    if (pedidoMinimo < 0) {
+        alert('O pedido mínimo não pode ser negativo.');
+        return;
+    }
+    const config = {
+        cobrarTaxa,
+        modo: modoTaxaEdicao,
+        taxaUnica: Number(taxaUnica.toFixed(2)),
+        pedidoMinimo: Number(pedidoMinimo.toFixed(2))
+    };
     firebase.database().ref('configuracoes/entrega').set(config)
         .then(() => mostrarToast('Configuração de entrega salva!'))
         .catch(erroGravacao);
