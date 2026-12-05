@@ -133,6 +133,9 @@
         "taxaUnica": {
           ".validate": "newData.isNumber() && newData.val() >= 0"
         },
+        "pedidoMinimo": {
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
         "$outro": {
           ".validate": false
         }
