@@ -9,6 +9,45 @@ const ORIGENS_PERMITIDAS = new Set([
 // Validação estrita do ID do pedido (ex: Firebase Push Key "-O..." ou alphanum)
 const REGEX_PEDIDO_ID = /^[A-Za-z0-9_-]{5,80}$/;
 
+// Rate limiting: 10 requests per minute per IP (in-memory sliding window)
+const RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 minute
+const RATE_LIMIT_MAX_REQUESTS = 10;
+const rateLimitStore = new Map();
+
+function verificarRateLimit(ip) {
+  const agora = Date.now();
+  const registro = rateLimitStore.get(ip) || { contador: 0, inicioJanela: agora };
+  
+  // Reset janela se expirada
+  if (agora - registro.inicioJanela > RATE_LIMIT_WINDOW_MS) {
+    registro.contador = 0;
+    registro.inicioJanela = agora;
+  }
+  
+  registro.contador++;
+  rateLimitStore.set(ip, registro);
+  
+  const restante = Math.max(0, RATE_LIMIT_MAX_REQUESTS - registro.contador);
+  const resetEm = Math.ceil((registro.inicioJanela + RATE_LIMIT_WINDOW_MS - agora) / 1000);
+  
+  return {
+    permitido: registro.contador <= RATE_LIMIT_MAX_REQUESTS,
+    restante,
+    resetEm,
+    total: registro.contador
+  };
+}
+
+// Limpeza periódica do store (evita memory leak em serverless)
+setInterval(() => {
+  const agora = Date.now();
+  for (const [ip, registro] of rateLimitStore.entries()) {
+    if (agora - registro.inicioJanela > RATE_LIMIT_WINDOW_MS * 2) {
+      rateLimitStore.delete(ip);
+    }
+  }
+}, RATE_LIMIT_WINDOW_MS * 5).unref(); // unref para não impedir saída do processo
+
 /**
  * Inicializa o Firebase Admin SDK como singleton.
  * Lê credenciais das variáveis de ambiente da Vercel.
@@ -94,6 +133,22 @@ module.exports = async function handler(req, res) {
   // Bloqueia origens não permitidas em requisições POST
   if (req.headers.origin && !origemValida) {
     return res.status(403).json({ erro: 'Acesso negado por CORS.' });
+  }
+
+  // Rate limiting: 10 req/min por IP
+  const clientIp = req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.socket?.remoteAddress || 'unknown';
+  const rateLimit = verificarRateLimit(clientIp);
+  
+  res.setHeader('X-RateLimit-Limit', RATE_LIMIT_MAX_REQUESTS);
+  res.setHeader('X-RateLimit-Remaining', rateLimit.restante);
+  res.setHeader('X-RateLimit-Reset', rateLimit.resetEm);
+  
+  if (!rateLimit.permitido) {
+    res.setHeader('Retry-After', rateLimit.resetEm);
+    return res.status(429).json({ 
+      erro: 'Muitas requisições. Tente novamente em alguns segundos.',
+      retryAfter: rateLimit.resetEm
+    });
   }
 
   // Validação do corpo da requisição
