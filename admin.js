@@ -27,7 +27,16 @@ const estado = {
   impressos: new Set(),         // ids já impressos automaticamente
   fotoProduto: '',
   saboresRecemCriados: new Set(),
-  prefs: { colunas: 32, auto: false, ...lerLocal(CHAVE_PREFS, {}) }
+  prefs: { colunas: 32, auto: false, ...lerLocal(CHAVE_PREFS, {}) },
+  // Paginação de clientes
+  clientesPaginacao: {
+    limite: 50,
+    cursorInicio: null,         // key do primeiro item da página atual
+    cursorFim: null,            // key do último item da página atual
+    paginaAtual: 1,
+    totalItens: 0,
+    temMais: false
+  }
 };
 
 // ---------- Mensagens de erro ----------
@@ -116,10 +125,23 @@ $('btn-sair').addEventListener('click', () => signOut(auth));
 
 // ---------- Ciclo de vida dos listeners ----------
 
-function assinar(caminho, aoReceber) {
-  const cancelar = onValue(ref(db, caminho), (s) => aoReceber(s.val()),
+function assinar(caminho, aoReceber, opcoesQuery = {}) {
+  let queryRef = ref(db, caminho);
+  if (opcoesQuery.limite) {
+    queryRef = opcoesQuery.ordem === 'asc' 
+      ? query(queryRef, orderByChild(opcoesQuery.ordenarPor || 'atualizadoEm'), limitToFirst(opcoesQuery.limite))
+      : query(queryRef, orderByChild(opcoesQuery.ordenarPor || 'atualizadoEm'), limitToLast(opcoesQuery.limite));
+  }
+  if (opcoesQuery.inicioEm) {
+    queryRef = query(queryRef, orderByChild(opcoesQuery.ordenarPor || 'atualizadoEm'), startAt(opcoesQuery.inicioEm));
+  }
+  if (opcoesQuery.fimEm) {
+    queryRef = query(queryRef, orderByChild(opcoesQuery.ordenarPor || 'atualizadoEm'), endAt(opcoesQuery.fimEm));
+  }
+  const cancelar = onValue(queryRef, (s) => aoReceber(s.val()),
     () => toast(`Não foi possível carregar "${caminho}".`, 'erro'));
   estado.cancelar.push(cancelar);
+  return queryRef;
 }
 
 function iniciarPainel() {
@@ -151,7 +173,20 @@ function iniciarPainel() {
     renderBairros();
     renderDatalistBairrosClientes();
   });
-  assinar('clientes', (v) => { estado.clientes = v || {}; renderClientes(); });
+  // Clientes com paginação (limitToLast 50)
+  const clientesQuery = query(ref(db, 'clientes'), orderByChild('atualizadoEm'), limitToLast(50));
+  const cancelarClientes = onValue(clientesQuery, (s) => {
+    const dados = s.val() || {};
+    estado.clientes = dados;
+    // Atualiza estado de paginação
+    const chaves = Object.keys(dados).sort((a, b) => (dados[b].atualizadoEm || 0) - (dados[a].atualizadoEm || 0));
+    estado.clientesPaginacao.totalItens = chaves.length;
+    estado.clientesPaginacao.cursorInicio = chaves[0] || null;
+    estado.clientesPaginacao.cursorFim = chaves[chaves.length - 1] || null;
+    estado.clientesPaginacao.temMais = chaves.length >= 50;
+    renderClientes();
+  }, () => toast('Não foi possível carregar clientes.', 'erro'));
+  estado.cancelar.push(cancelarClientes);
   assinar('configuracoes/entrega', (v) => { if (v) estado.entrega = v; renderEntrega(); });
   assinar('configuracoes/restaurante', (v) => { estado.restaurante = v || {}; renderConfig(); });
   assinar('configuracoes/statusLoja', (v) => { atualizarBotoesStatusLoja(v !== false); });
@@ -452,9 +487,82 @@ function renderClientes() {
       : `${todos.length} cliente${todos.length === 1 ? '' : 's'} cadastrado${todos.length === 1 ? '' : 's'}`;
   }
 
+  // Renderiza lista de clientes
   container.replaceChildren(...(filtrados.length
     ? filtrados.map(cartaoCliente)
     : vazio(buscaTexto ? 'Nenhum cliente encontrado para esta busca.' : 'Nenhum cliente cadastrado ainda.')));
+
+  // Renderiza controles de paginação
+  renderClientesPaginacao();
+}
+
+function renderClientesPaginacao() {
+  const pag = estado.clientesPaginacao;
+  const container = $('lista-clientes');
+  if (!container || !pag.temMais) return;
+
+  // Remove paginação anterior se existir
+  const paginacaoExistente = container.querySelector('.adm-paginacao');
+  if (paginacaoExistente) paginacaoExistente.remove();
+
+  const paginacaoDiv = el('div', { className: 'adm-paginacao', style: 'display: flex; justify-content: center; gap: 8px; margin-top: 16px; padding: 12px;' });
+  
+  const btnAnterior = el('button', { 
+    type: 'button', 
+    className: 'btn-secundario adm-btn-peq', 
+    text: '← Anterior', 
+    disabled: pag.paginaAtual <= 1,
+    onclick: () => carregarPaginaClientes(pag.paginaAtual - 1)
+  });
+  
+  const infoPagina = el('span', { 
+    className: 'adm-paginacao-info', 
+    style: 'align-self: center; color: #666;',
+    text: `Página ${pag.paginaAtual} (${pag.totalItens} total)`
+  });
+  
+  const btnProximo = el('button', { 
+    type: 'button', 
+    className: 'btn-secundario adm-btn-peq', 
+    text: 'Próxima →', 
+    disabled: !pag.temMais,
+    onclick: () => carregarPaginaClientes(pag.paginaAtual + 1)
+  });
+
+  paginacaoDiv.append(btnAnterior, infoPagina, btnProximo);
+  container.parentNode.appendChild(paginacaoDiv);
+}
+
+async function carregarPaginaClientes(pagina) {
+  if (pagina < 1) return;
+  
+  const pag = estado.clientesPaginacao;
+  pag.paginaAtual = pagina;
+  
+  // Carrega próxima página usando cursor
+  try {
+    const cursor = pagina > 1 ? pag.cursorFim : null;
+    let queryRef = query(ref(db, 'clientes'), orderByChild('atualizadoEm'), limitToLast(50));
+    
+    if (cursor) {
+      queryRef = query(queryRef, orderByChild('atualizadoEm'), endAt(cursor));
+    }
+    
+    const snapshot = await get(queryRef);
+    const dados = snapshot.val() || {};
+    
+    estado.clientes = { ...estado.clientes, ...dados };
+    
+    const chaves = Object.keys(dados).sort((a, b) => (dados[b].atualizadoEm || 0) - (dados[a].atualizadoEm || 0));
+    pag.totalItens = chaves.length;
+    pag.cursorInicio = chaves[0] || null;
+    pag.cursorFim = chaves[chaves.length - 1] || null;
+    pag.temMais = chaves.length >= 50;
+    
+    renderClientes();
+  } catch (erro) {
+    toast('Erro ao carregar página de clientes.', 'erro');
+  }
 }
 
 // ---------- Produtos ----------
