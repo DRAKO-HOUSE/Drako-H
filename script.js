@@ -124,6 +124,21 @@ function esc(texto) {
         .replace(/'/g, '&#39;');
 }
 
+// Cria elementos DOM de forma segura (usa textContent, imune a XSS)
+// Baseado em utils.js:el() - NÃO use innerHTML com dados de usuário!
+function el(tag, props = {}, ...filhos) {
+    const no = document.createElement(tag);
+    for (const [chave, valor] of Object.entries(props)) {
+        if (valor === undefined || valor === null || valor === false) continue;
+        if (chave === 'text') no.textContent = valor;
+        else if (chave.startsWith('on')) no.addEventListener(chave.slice(2), valor);
+        else if (chave in no) no[chave] = valor;
+        else no.setAttribute(chave, valor);
+    }
+    no.append(...filhos.flat().filter(f => f !== null && f !== undefined && f !== false));
+    return no;
+}
+
 function formatarPreco(valor) {
     return `R$ ${(parseFloat(valor) || 0).toFixed(2).replace('.', ',')}`;
 }
@@ -503,95 +518,107 @@ document.addEventListener('DOMContentLoaded', () => {
         }, (error) => { /* Silently handle error */ });
     }
 
-    // --- Criação do Card de Produto ---
+    // --- Criação do Card de Produto (XSS-safe usando el()) ---
 
     function criarCardProduto(id, produto, isDestaque = false) {
-        const card = document.createElement('div');
-        card.className = 'item-produto';
+        const sufixo = isDestaque ? '-destaque' : '';
+        const qtdNoCarrinho = getQtdTotalProdutoCard(id);
+        const precoM = parseFloat(produto.precoM) || 0;
+        const precoG = parseFloat(produto.precoG) || 0;
+        const fotoUrl = produto.foto || './assets/logo.jpeg';
+        const tipo = tipoDoProduto(produto);
+
+        // Badge destaque
+        const badgeDestaqueEl = isDestaque 
+            ? el('span', { className: 'badge-destaque', text: '⭐ Destaque' })
+            : null;
+
+        // Badge quantidade
+        const badgeQtdEl = el('span', {
+            className: 'badge-qtd-carrinho',
+            id: `badge-qtd-${id}${sufixo}`,
+            style: qtdNoCarrinho > 0 ? 'display: flex;' : 'display: none;',
+            text: qtdNoCarrinho
+        });
+
+        // Imagem
+        const imgEl = el('img', {
+            src: fotoUrl,
+            alt: produto.nome,
+            loading: 'lazy'
+        });
+        imgEl.onerror = () => { imgEl.src = './assets/logo.jpeg'; };
+
+        // Wrapper da imagem
+        const imagemWrapper = el('div', { className: 'item-produto-imagem-wrapper' },
+            badgeDestaqueEl,
+            badgeQtdEl,
+            imgEl
+        );
+
+        // Info do produto
+        const infoEl = el('div', { className: 'item-produto-info' },
+            el('h3', { text: produto.nome }),
+            el('p', { text: produto.descricao || 'Receita especial feita com ingredientes selecionados.' })
+        );
+
+        // Preço e ação baseados no tipo
+        let precoEl, acaoEl;
+
+        if (tipo === 'batatas') {
+            const rotuloPreco = (precoG > 0 && precoG !== precoM) ? 'A partir de' : 'Preço';
+            precoEl = el('div', { className: 'item-produto-preco-wrapper' },
+                el('span', { className: 'item-produto-preco-rotulo', text: rotuloPreco }),
+                el('span', { className: 'preco', text: `R$ ${precoM.toFixed(2).replace('.', ',')}` })
+            );
+            acaoEl = el('button', { className: 'btn-card-adicionar', onclick: () => abrirModalCustomizacao(id) },
+                el('span', { text: '+ Adicionar' })
+            );
+        } else if (tipo === 'combos') {
+            precoEl = el('div', { className: 'item-produto-preco-wrapper' },
+                el('span', { className: 'item-produto-preco-rotulo', text: 'Preço do Combo' }),
+                el('span', { className: 'preco', text: `R$ ${precoM.toFixed(2).replace('.', ',')}` })
+            );
+            acaoEl = el('button', { className: 'btn-card-adicionar', onclick: () => abrirModalSabores(esc(id)) },
+                el('span', { text: 'Sabores' })
+            );
+        } else {
+            // Bebidas / Itens Simples
+            precoEl = el('div', { className: 'item-produto-preco-wrapper' },
+                el('span', { className: 'item-produto-preco-rotulo', text: 'Preço Unitário' }),
+                el('span', { className: 'preco', text: `R$ ${precoM.toFixed(2).replace('.', ',')}` })
+            );
+            if (qtdNoCarrinho > 0) {
+                acaoEl = el('div', { className: 'seletor-quantidade-card', id: `seletor-qtd-${id}${sufixo}` },
+                    el('button', { onclick: () => alterarQtdRapida(id, -1, produto.nome, precoM), text: '-' }),
+                    el('span', { className: 'qtd-numero', text: qtdNoCarrinho }),
+                    el('button', { onclick: () => alterarQtdRapida(id, 1, produto.nome, precoM), text: '+' })
+                );
+            } else {
+                acaoEl = el('button', { className: 'btn-card-adicionar', onclick: () => alterarQtdRapida(id, 1, produto.nome, precoM) },
+                    el('span', { text: '+ Adicionar' })
+                );
+            }
+        }
+
+        // Rodapé
+        const rodapeEl = el('div', { className: 'item-produto-rodape' },
+            precoEl,
+            acaoEl
+        );
+
+        // Card completo
+        const card = el('div', { className: 'item-produto' },
+            imagemWrapper,
+            infoEl,
+            rodapeEl
+        );
+
+        // Atributos de dados
         card.setAttribute('data-id', id);
         card.setAttribute('data-nome', (produto.nome || '').toLowerCase());
         card.setAttribute('data-desc', (produto.descricao || '').toLowerCase());
         card.setAttribute('data-categoria', produto.categoria || '');
-
-        const sufixo = isDestaque ? '-destaque' : '';
-        const badgeDestaque = isDestaque ? '<span class="badge-destaque">⭐ Destaque</span>' : '';
-        const qtdNoCarrinho = getQtdTotalProdutoCard(id);
-        const badgeQtd = qtdNoCarrinho > 0 ? `<span class="badge-qtd-carrinho" id="badge-qtd-${id}${sufixo}">${qtdNoCarrinho}</span>` : `<span class="badge-qtd-carrinho" id="badge-qtd-${id}${sufixo}" style="display:none;">0</span>`;
-
-        const precoM = parseFloat(produto.precoM) || 0;
-        const precoG = parseFloat(produto.precoG) || 0;
-        const fotoUrl = produto.foto || './assets/logo.jpeg';
-
-        let precoHtml = '';
-        let acaoHtml = '';
-
-        const tipo = tipoDoProduto(produto);
-
-        if (tipo === 'batatas') {
-            const rotuloPreco = (precoG > 0 && precoG !== precoM) ? 'A partir de' : 'Preço';
-            precoHtml = `
-                <div class="item-produto-preco-wrapper">
-                    <span class="item-produto-preco-rotulo">${rotuloPreco}</span>
-                    <span class="preco">R$ ${precoM.toFixed(2).replace('.', ',')}</span>
-                </div>
-            `;
-            acaoHtml = `
-                <button class="btn-card-adicionar" onclick="abrirModalCustomizacao('${id}')">
-                    <span>+ Adicionar</span>
-                </button>
-            `;
-        } else if (tipo === 'combos') {
-            precoHtml = `
-                <div class="item-produto-preco-wrapper">
-                    <span class="item-produto-preco-rotulo">Preço do Combo</span>
-                    <span class="preco">R$ ${precoM.toFixed(2).replace('.', ',')}</span>
-                </div>
-            `;
-            acaoHtml = `
-                <button class="btn-card-adicionar" onclick="abrirModalSabores('${esc(id)}')">
-                    <span>Sabores</span>
-                </button>
-            `;
-        } else {
-            // Bebidas / Itens Simples
-            precoHtml = `
-                <div class="item-produto-preco-wrapper">
-                    <span class="item-produto-preco-rotulo">Preço Unitário</span>
-                    <span class="preco">R$ ${precoM.toFixed(2).replace('.', ',')}</span>
-                </div>
-            `;
-            if (qtdNoCarrinho > 0) {
-                acaoHtml = `
-                    <div class="seletor-quantidade-card" id="seletor-qtd-${id}${sufixo}">
-                        <button onclick="alterarQtdRapida('${id}', -1, '${produto.nome.replace(/'/g, "\\'")}', ${precoM})">-</button>
-                        <span class="qtd-numero">${qtdNoCarrinho}</span>
-                        <button onclick="alterarQtdRapida('${id}', 1, '${produto.nome.replace(/'/g, "\\'")}', ${precoM})">+</button>
-                    </div>
-                `;
-            } else {
-                acaoHtml = `
-                    <button class="btn-card-adicionar" onclick="alterarQtdRapida('${id}', 1, '${produto.nome.replace(/'/g, "\\'")}', ${precoM})">
-                        <span>+ Adicionar</span>
-                    </button>
-                `;
-            }
-        }
-
-        card.innerHTML = `
-            <div class="item-produto-imagem-wrapper">
-                ${badgeDestaque}
-                ${badgeQtd}
-                <img src="${fotoUrl}" alt="${produto.nome}" loading="lazy" onerror="this.src='./assets/logo.jpeg'">
-            </div>
-            <div class="item-produto-info">
-                <h3>${produto.nome}</h3>
-                <p>${produto.descricao || 'Receita especial feita com ingredientes selecionados.'}</p>
-            </div>
-            <div class="item-produto-rodape">
-                ${precoHtml}
-                ${acaoHtml}
-            </div>
-        `;
 
         return card;
     }
@@ -851,19 +878,16 @@ document.addEventListener('DOMContentLoaded', () => {
             if (btnConfirmar) btnConfirmar.disabled = false;
             opcoesContainer.innerHTML = '';
             saboresDisponiveis.forEach(([, batata]) => {
-                const label = document.createElement('label');
-                label.className = 'adicional-custom-item';
-                label.style.marginBottom = '8px';
-
-                label.innerHTML = `
-                    <div class="adicional-custom-info" style="align-items: flex-start;">
-                        <input type="checkbox" value="${esc(batata.nome)}" style="margin-top: 3px;">
-                        <div>
-                            <strong class="adicional-custom-nome" style="display:block;">${esc(batata.nome)}</strong>
-                            <p style="font-size: 0.8rem; color: #666; margin-top: 2px;">${esc(batata.descricao || '')}</p>
-                        </div>
-                    </div>
-                `;
+                const label = el('label', { className: 'adicional-custom-item', style: 'margin-bottom: 8px' });
+                
+                const infoDiv = el('div', { className: 'adicional-custom-info', style: 'align-items: flex-start;' },
+                    el('input', { type: 'checkbox', value: esc(batata.nome), style: 'margin-top: 3px;' }),
+                    el('div', {},
+                        el('strong', { className: 'adicional-custom-nome', style: 'display:block;', text: esc(batata.nome) }),
+                        el('p', { style: 'font-size: 0.8rem; color: #666; margin-top: 2px;', text: esc(batata.descricao || '') })
+                    )
+                );
+                label.appendChild(infoDiv);
 
                 const checkbox = label.querySelector('input[type="checkbox"]');
                 checkbox.onchange = (event) => {
@@ -1031,11 +1055,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const sufixoBairro = bairro ? ` para o bairro ${esc(bairro.nome)}` : '';
         if (!configEntrega.cobrarTaxa || (bairro && taxaEntregaAtual === 0) || (taxaUnicaAtiva && taxaEntregaAtual === 0)) {
-            if (textoTaxa) textoTaxa.innerHTML = `<strong>✅ Entrega Grátis</strong>${sufixoBairro}`;
+            if (textoTaxa) {
+                textoTaxa.innerHTML = ''; // Clear first
+                const strong = el('strong', { text: '✅ Entrega Grátis' });
+                textoTaxa.appendChild(strong);
+                if (sufixoBairro) textoTaxa.appendChild(el('span', { text: sufixoBairro }));
+            }
             if (valorFrete) valorFrete.innerText = 'Grátis';
         } else if (taxaEntregaAtual > 0) {
             const detalhe = bairro ? esc(bairro.nome) : 'taxa única';
-            if (textoTaxa) textoTaxa.innerHTML = `<strong>🛵 Taxa de Entrega: ${formatarPreco(taxaEntregaAtual)}</strong> (${detalhe})`;
+            if (textoTaxa) {
+                textoTaxa.innerHTML = ''; // Clear first
+                const strong = el('strong', { text: `🛵 Taxa de Entrega: ${formatarPreco(taxaEntregaAtual)}` });
+                textoTaxa.appendChild(strong);
+                textoTaxa.appendChild(el('span', { text: ` (${detalhe})` }));
+            }
             if (valorFrete) valorFrete.innerText = formatarPreco(taxaEntregaAtual);
         } else if (valorFrete) {
             valorFrete.innerText = 'R$ 0,00';
@@ -1334,35 +1368,41 @@ document.addEventListener('DOMContentLoaded', () => {
 
         chaves.forEach(chave => {
             const item = carrinho[chave];
-            const div = document.createElement('div');
-            div.className = 'carrinho-item-card';
+            const div = el('div', { className: 'carrinho-item-card' });
 
-            let adicionaisHtml = '';
+            // Detalhes do item
+            const detalhesDiv = el('div', { className: 'carrinho-item-detalhes' });
+            
+            // Nome do item
+            detalhesDiv.appendChild(el('div', { className: 'carrinho-item-nome', text: item.nome }));
+
+            // Adicionais
             if (item.adicionais && item.adicionais.length > 0) {
                 const listaStr = item.adicionais.map(a => `${a.nome} (+R$ ${parseFloat(a.preco).toFixed(2).replace('.', ',')})`).join(', ');
-                adicionaisHtml = `<div class="carrinho-item-subinfo"><strong>+ Adicionais:</strong> ${listaStr}</div>`;
+                detalhesDiv.appendChild(el('div', { className: 'carrinho-item-subinfo' },
+                    el('strong', { text: '+ Adicionais:' }),
+                    document.createTextNode(` ${listaStr}`)
+                ));
             }
 
-            let obsHtml = '';
+            // Observação
             if (item.observacao) {
-                obsHtml = `<span class="carrinho-item-obs">📝 Obs: ${item.observacao}</span>`;
+                detalhesDiv.appendChild(el('span', { className: 'carrinho-item-obs', text: `📝 Obs: ${item.observacao}` }));
             }
 
-            div.innerHTML = `
-                <div class="carrinho-item-detalhes">
-                    <div class="carrinho-item-nome">${item.nome}</div>
-                    ${adicionaisHtml}
-                    ${obsHtml}
-                </div>
-                <div class="carrinho-item-direita">
-                    <span class="carrinho-item-preco">R$ ${(item.qtd * item.preco).toFixed(2).replace('.', ',')}</span>
-                    <div class="seletor-quantidade-card">
-                        <button onclick="alterarQtdItemCarrinho('${chave}', -1)">-</button>
-                        <span class="qtd-numero">${item.qtd}</span>
-                        <button onclick="alterarQtdItemCarrinho('${chave}', 1)">+</button>
-                    </div>
-                </div>
-            `;
+            div.appendChild(detalhesDiv);
+
+            // Lado direito: preço + seletor quantidade
+            const direitaDiv = el('div', { className: 'carrinho-item-direita' });
+            direitaDiv.appendChild(el('span', { className: 'carrinho-item-preco', text: `R$ ${(item.qtd * item.preco).toFixed(2).replace('.', ',')}` }));
+
+            const seletorDiv = el('div', { className: 'seletor-quantidade-card' });
+            seletorDiv.appendChild(el('button', { onclick: () => alterarQtdItemCarrinho(chave, -1), text: '-' }));
+            seletorDiv.appendChild(el('span', { className: 'qtd-numero', text: item.qtd }));
+            seletorDiv.appendChild(el('button', { onclick: () => alterarQtdItemCarrinho(chave, 1), text: '+' }));
+            direitaDiv.appendChild(seletorDiv);
+
+            div.appendChild(direitaDiv);
             container.appendChild(div);
         });
     }
@@ -1671,18 +1711,26 @@ document.addEventListener('DOMContentLoaded', () => {
         pararOuvintesMeusPedidos();
     };
 
-    function htmlCartaoMeuPedido(p) {
-        return `
-            <div class="pedido-card ${classeStatus(p.status)}" id="meu-pedido-${esc(p.id)}">
-                <div class="pedido-card-topo">
-                    <strong>Pedido #${esc(p.codigo)}</strong>
-                    <span class="badge-status ${classeStatus(p.status)}">${esc(p.status || 'Novo')}</span>
-                </div>
-                <div class="pedido-card-data">${esc(formatarDataHora(p.criadoEm))} • ${p.tipo === 'retirada' ? '🏬 Retirada' : '🛵 Entrega'}</div>
-                <div class="pedido-card-itens-resumo">${esc(p.itensResumo || '')}</div>
-                <div class="pedido-card-total">Total: <strong>${formatarPreco(p.total)}</strong></div>
-            </div>
-        `;
+    function criarCartaoMeuPedido(p) {
+        const card = el('div', { 
+            className: `pedido-card ${classeStatus(p.status)}`, 
+            id: `meu-pedido-${esc(p.id)}` 
+        });
+
+        const topo = el('div', { className: 'pedido-card-topo' },
+            el('strong', { text: `Pedido #${esc(p.codigo)}` }),
+            el('span', { className: `badge-status ${classeStatus(p.status)}`, text: esc(p.status || 'Novo') })
+        );
+        card.appendChild(topo);
+
+        card.appendChild(el('div', { className: 'pedido-card-data', text: `${esc(formatarDataHora(p.criadoEm))} • ${p.tipo === 'retirada' ? '🏬 Retirada' : '🛵 Entrega'}` }));
+        card.appendChild(el('div', { className: 'pedido-card-itens-resumo', text: esc(p.itensResumo || '') }));
+        card.appendChild(el('div', { className: 'pedido-card-total' },
+            el('span', { text: 'Total: ' }),
+            el('strong', { text: formatarPreco(p.total) })
+        ));
+
+        return card;
     }
 
     window.renderizarMeusPedidos = () => {
@@ -1692,17 +1740,22 @@ document.addEventListener('DOMContentLoaded', () => {
         pararOuvintesMeusPedidos();
 
         if (!telefoneValido(telefone)) {
-            container.innerHTML = '<p class="admin-vazio">Digite o telefone que você usou no pedido.</p>';
+            container.innerHTML = '';
+            container.appendChild(el('p', { className: 'admin-vazio', text: 'Digite o telefone que você usou no pedido.' }));
             return;
         }
 
         const pedidos = lerMeusPedidos().filter(p => p.telefone === telefone);
         if (pedidos.length === 0) {
-            container.innerHTML = '<p class="admin-vazio">Nenhum pedido encontrado para este telefone neste aparelho.</p>';
+            container.innerHTML = '';
+            container.appendChild(el('p', { className: 'admin-vazio', text: 'Nenhum pedido encontrado para este telefone neste aparelho.' }));
             return;
         }
 
-        container.innerHTML = pedidos.map(htmlCartaoMeuPedido).join('');
+        container.innerHTML = '';
+        pedidos.forEach(p => {
+            container.appendChild(criarCartaoMeuPedido(p));
+        });
 
         if (!firebaseDisponivel()) return;
         pedidos.forEach(p => {
@@ -1716,7 +1769,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 const lista = lerMeusPedidos().map(item => item.id === p.id ? atualizado : item);
                 gravarLocal(CHAVE_MEUS_PEDIDOS, lista);
                 const cartao = document.getElementById(`meu-pedido-${p.id}`);
-                if (cartao) cartao.outerHTML = htmlCartaoMeuPedido(atualizado);
+                if (cartao) {
+                    const novoCartao = criarCartaoMeuPedido(atualizado);
+                    cartao.replaceWith(novoCartao);
+                }
             }, (err) => { /* Silently handle error */ });
         });
     };
@@ -2004,7 +2060,7 @@ function traduzirErroAuth(codigo) {
 function mostrarErroLogin(mensagem) {
     const caixa = document.getElementById('admin-login-erro');
     if (!caixa) return;
-    caixa.innerHTML = mensagem;
+    caixa.textContent = mensagem;
     caixa.style.display = mensagem ? 'block' : 'none';
 }
 
