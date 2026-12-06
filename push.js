@@ -7,9 +7,23 @@ import { ref, set }
 import { toast } from './utils.js';
 
 // Chave pública VAPID do Firebase Cloud Messaging (Web Push Certificates)
-// IMPORTANTE: Insira sua chave VAPID gerada em:
-// Firebase Console -> Configurações do Projeto -> Cloud Messaging -> Web Push certificates
-export const VAPID_KEY = 'SUA_CHAVE_PUBLICA_VAPID_AQUI';
+// IMPORTANTE: Configure a variável de ambiente VAPID_KEY na Vercel:
+// Vercel Project Settings -> Environment Variables -> VAPID_KEY = <sua-chave>
+// Em desenvolvimento local, use o fallback abaixo ou defina no .env.local
+const VAPID_KEY_PLACEHOLDER = 'SUA_CHAVE_PUBLICA_VAPID_AQUI';
+export const VAPID_KEY = (typeof import.meta !== 'undefined' && import.meta.env?.VAPID_KEY)
+  ? import.meta.env.VAPID_KEY
+  : (typeof process !== 'undefined' && process.env?.VAPID_KEY)
+    ? process.env.VAPID_KEY
+    : VAPID_KEY_PLACEHOLDER;
+
+// Validação: avisar se ainda estiver usando placeholder em produção
+if (VAPID_KEY === VAPID_KEY_PLACEHOLDER && typeof window !== 'undefined') {
+  const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+  if (!isLocalhost) {
+    console.warn('[PUSH] VAPID_KEY está usando placeholder! Configure a variável de ambiente na Vercel.');
+  }
+}
 
 let messagingInstancia = null;
 
