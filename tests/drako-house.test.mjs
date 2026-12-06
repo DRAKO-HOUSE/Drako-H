@@ -515,15 +515,15 @@ test('Regras Firebase: database.rules.json valida sabores, combos, clientes e ma
 
   // Nó sabores
   assert.equal(regras.sabores['.read'], true);
-  assert.ok(regras.sabores['.write'].includes("root.child('admins').child(auth.uid).val() === true"));
+  assert.ok(regras.sabores['.write'].includes("auth.token.admin === true"));
   assert.equal(regras.sabores.$saborId['.validate'], "newData.hasChildren(['nome'])");
   assert.equal(regras.sabores.$saborId.$outro, undefined);
 
   // Nó clientes: listagem só admin, leitura/gravação por telefone no nó específico
-  assert.ok(regras.clientes['.read'].includes("root.child('admins').child(auth.uid).val() === true"));
+  assert.ok(regras.clientes['.read'].includes("auth.token.admin === true"));
   assert.equal(regras.clientes.$telefone['.read'], '$telefone.matches(/^[0-9]{10,13}$/)');
   assert.ok(regras.clientes.$telefone['.write'].includes('newData.exists()'));
-  assert.ok(regras.clientes.$telefone['.write'].includes("root.child('admins').child(auth.uid).val() === true"));
+  assert.ok(regras.clientes.$telefone['.write'].includes("auth.token.admin === true"));
 });
 
 // ============================================================================
@@ -546,7 +546,13 @@ async function iniciarAdminTeste(dadosIniciais) {
 
   const stubAuth = `
     let _cb = null;
-    export const auth = { currentUser: { uid: 'admin-1', email: 'dono@drako.com' } };
+    export const auth = { 
+      currentUser: { 
+        uid: 'admin-1', 
+        email: 'dono@drako.com',
+        getIdTokenResult: async () => ({ claims: { admin: true } })
+      } 
+    };
     export const db = {};
     export const onAuthStateChanged = (_auth, cb) => { _cb = cb; cb(auth.currentUser); };
     export const signInWithEmailAndPassword = async () => {};

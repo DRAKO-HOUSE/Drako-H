@@ -74,8 +74,9 @@ function mostrarErroLogin(texto) {
 onAuthStateChanged(auth, async (usuario) => {
   if (!usuario) { pararPainel(); mostrarTela('login'); return; }
   try {
-    const admin = await get(ref(db, `admins/${usuario.uid}`));
-    if (admin.val() !== true) {
+    // Verifica admin via Custom Claim (auth.token.admin) - mais rápido e permite revogação instantânea
+    const tokenResult = await usuario.getIdTokenResult();
+    if (!tokenResult.claims.admin) {
       await signOut(auth);
       mostrarErroLogin('Esta conta não tem acesso ao painel.');
       return;
