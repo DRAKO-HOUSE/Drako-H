@@ -167,3 +167,27 @@ export async function uploadImagemStorage(arquivo, opcoes = {}, storageSDK = nul
   // 4. Retorna download URL
   return await getDownloadURL(storageReference);
 }
+
+/**
+ * Sanitiza string para uso como chave no Firebase Realtime Database.
+ * Firebase RTDB proíbe: . $ # [ ] / 
+ * @param {string} chave - String a ser sanitizada
+ * @returns {string} String sanitizada segura para Firebase
+ */
+export function sanitizarChaveFirebase(chave) {
+  if (typeof chave !== 'string') return '';
+  // Substitui caracteres proibidos por underscore
+  return chave.replace(/[.$#[\]/]/g, '_');
+}
+
+/**
+ * Sanitiza token FCM para uso como chave no Firebase Realtime Database.
+ * Combina encodeURIComponent com sanitização de caracteres Firebase.
+ * @param {string} token - Token FCM
+ * @returns {string} Token sanitizado seguro para Firebase
+ */
+export function sanitizarTokenFirebase(token) {
+  if (typeof token !== 'string') return '';
+  // Primeiro encodeURIComponent para segurança geral, depois sanitiza chars Firebase
+  return encodeURIComponent(token).replace(/[.$#[\]/]/g, '_');
+}

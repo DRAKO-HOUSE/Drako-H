@@ -5,6 +5,7 @@ import { getMessaging, getToken, onMessage, isSupported }
 import { ref, set }
   from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js';
 import { toast } from './utils.js';
+import { sanitizarTokenFirebase } from './utils-imagem.js';
 
 // Chave pública VAPID do Firebase Cloud Messaging (Web Push Certificates)
 // IMPORTANTE: Configure a variável de ambiente VAPID_KEY na Vercel:
@@ -100,7 +101,7 @@ async function salvarTokenNoBanco(token) {
 
   // Chaves no Firebase RTDB não podem conter certos caracteres como . $ # [ ] /
   // Tokens FCM são seguros, mas garantimos gravação na chave do token
-  const tokenKey = encodeURIComponent(token).replace(/\./g, '%2E');
+  const tokenKey = sanitizarTokenFirebase(token);
   const tokenRef = ref(db, `adminTokens/${usuario.uid}/${tokenKey}`);
 
   await set(tokenRef, Date.now());
