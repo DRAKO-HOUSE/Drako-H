@@ -4,7 +4,10 @@ import { signInWithEmailAndPassword, onAuthStateChanged, signOut }
   from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js';
 import { ref, get, set, update, remove, push, onValue, onChildAdded, onChildChanged, onChildRemoved,
   query, orderByChild, limitToLast } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js';
+import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } 
+  from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-storage.js';
 import { el, formatarPreco, somenteDigitos, formatarDataHora, toast, comCarregamento, lerLocal, gravarLocal } from './utils.js';
+import { uploadImagemStorage } from './utils-imagem.js';
 import * as impressora from './printer.js';
 import { inicializarAbaAparencia } from './aparencia-admin.js';
 import { iniciarPush } from './push.js';
@@ -583,35 +586,17 @@ function alterarTodosSaboresCombo(marcar) {
 $('btn-marcar-todos-sabores')?.addEventListener('click', () => alterarTodosSaboresCombo(true));
 $('btn-desmarcar-todos-sabores')?.addEventListener('click', () => alterarTodosSaboresCombo(false));
 
-// Reduz a foto antes de guardar no banco (as imagens ficam em base64, como já era).
-function comprimirImagem(arquivo, max = 500, qualidade = 0.75) {
-  return new Promise((resolver, rejeitar) => {
-    const leitor = new FileReader();
-    leitor.onerror = () => rejeitar(new Error('Não foi possível ler a imagem.'));
-    leitor.onload = () => {
-      const img = new Image();
-      img.onerror = () => rejeitar(new Error('Imagem inválida.'));
-      img.onload = () => {
-        const escala = Math.min(1, max / Math.max(img.width, img.height));
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(img.width * escala);
-        canvas.height = Math.round(img.height * escala);
-        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolver(canvas.toDataURL('image/jpeg', qualidade));
-      };
-      img.src = leitor.result;
-    };
-    leitor.readAsDataURL(arquivo);
-  });
-}
+// Storage SDK para injeção no upload compartilhado
+const storageSDK = { getStorage, ref: storageRef, uploadBytes, getDownloadURL };
 
 $('prod-foto').addEventListener('change', async (e) => {
   const arquivo = e.target.files[0];
   if (!arquivo) return;
   try {
-    estado.fotoProduto = await comprimirImagem(arquivo);
+    estado.fotoProduto = await uploadImagemStorage(arquivo, { pasta: 'produtos' }, storageSDK);
     $('prod-preview').src = estado.fotoProduto;
     $('prod-preview').hidden = false;
+    toast('Imagem enviada para o Storage!');
   } catch (erro) { toast(erro.message, 'erro'); }
 });
 

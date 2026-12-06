@@ -13,8 +13,10 @@ import {
 } from './aparencia-service.js';
 import { aplicarTokensAparencia } from './aparencia-aplicar.js';
 import { garantirTextoContraste } from './utils-cor.js';
-import { comprimirImagemParaBase64 } from './utils-imagem.js';
 import { toast, comCarregamento, formatarDataHora } from './utils.js';
+import { uploadImagemStorage } from './utils-imagem.js';
+import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } 
+  from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-storage.js';
 
 export function inicializarAbaAparencia() {
   // Estado local de edição e backup do que está salvo no banco
@@ -24,6 +26,9 @@ export function inicializarAbaAparencia() {
 
   const $ = (id) => document.getElementById(id);
   const containerPreview = $('mockup-preview-conteudo');
+
+  // Storage SDK para upload compartilhado
+  const storageSDK = { getStorage, ref: storageRef, uploadBytes, getDownloadURL };
 
   // ---------- Notificação de alterações não salvas ao trocar de aba ou sair ----------
   window.addEventListener('beforeunload', (e) => {
@@ -265,15 +270,16 @@ export function inicializarAbaAparencia() {
 
   async function processarArquivoLogo(arquivo) {
     try {
-      const base64 = await comprimirImagemParaBase64(arquivo, {
+      const downloadURL = await uploadImagemStorage(arquivo, {
         larguraMax: 400,
         alturaMax: 400,
-        tamanhoMaxBytes: 300 * 1024
-      });
-      configEditando.logo.src = base64;
+        qualidade: 0.8,
+        pasta: 'aparencia'
+      }, { getStorage, ref: storageRef, uploadBytes, getDownloadURL });
+      configEditando.logo.src = downloadURL;
       marcarAlterado();
       sincronizarCamposComEstado();
-      toast('Logo carregada e otimizada com sucesso!');
+      toast('Logo enviada para o Storage!');
     } catch (err) {
       toast(err.message || 'Erro ao processar imagem.', 'erro');
     }
@@ -322,16 +328,16 @@ export function inicializarAbaAparencia() {
     const arq = e.target.files?.[0];
     if (!arq) return;
     try {
-      const base64 = await comprimirImagemParaBase64(arq, {
+      const downloadURL = await uploadImagemStorage(arq, {
         larguraMax: 800,
         alturaMax: 500,
         qualidade: 0.8,
-        tamanhoMaxBytes: 300 * 1024
-      });
-      configEditando.cabecalho.imagem = base64;
+        pasta: 'aparencia'
+      }, { getStorage, ref: storageRef, uploadBytes, getDownloadURL });
+      configEditando.cabecalho.imagem = downloadURL;
       marcarAlterado();
       atualizarPreviewAoVivo();
-      toast('Imagem de fundo aplicada!');
+      toast('Imagem de fundo enviada para o Storage!');
     } catch (err) {
       toast(err.message || 'Erro ao carregar fundo.', 'erro');
     }

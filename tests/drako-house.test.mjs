@@ -544,6 +544,16 @@ async function iniciarAdminTeste(dadosIniciais) {
   const utilsFonte = lerArquivo('utils.js');
   const utilsUrl = `data:text/javascript;base64,${Buffer.from(utilsFonte).toString('base64')}`;
 
+  const utilsImagemFonte = lerArquivo('utils-imagem.js');
+  const utilsImagemUrl = `data:text/javascript;base64,${Buffer.from(utilsImagemFonte).toString('base64')}`;
+
+  const stubStorage = `
+    export const getStorage = () => ({});
+    export const ref = (storage, path) => ({ path });
+    export const uploadBytes = async (ref, blob) => {};
+    export const getDownloadURL = async (ref) => 'https://mock-storage.example.com/test-image.jpg';
+  `;
+
   const stubAuth = `
     let _cb = null;
     export const auth = { 
@@ -600,6 +610,8 @@ async function iniciarAdminTeste(dadosIniciais) {
     .replace('https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js', urlAuth)
     .replace('https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js', urlDb)
     .replace('./utils.js', utilsUrl)
+    .replace('./utils-imagem.js', utilsImagemUrl)
+    .replace('https://www.gstatic.com/firebasejs/10.8.0/firebase-storage.js', `data:text/javascript;base64,${Buffer.from(stubStorage).toString('base64')}`)
     .replace('./printer.js', urlVazio)
     .replace('./aparencia-admin.js', urlVazio)
     .replace('./push.js', urlVazio);

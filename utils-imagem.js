@@ -107,3 +107,63 @@ export async function comprimirImagemParaBase64(arquivo, opcoes = {}) {
     leitor.readAsDataURL(arquivo);
   });
 }
+
+/**
+ * Comprime imagem e faz upload para Firebase Storage.
+ * @param {File} arquivo
+ * @param {Object} opcoes { larguraMax: 500, alturaMax: 500, qualidade: 0.75, pasta: 'produtos'|'aparencia' }
+ * @param {Object} storageSDK - Firebase Storage SDK functions { getStorage, ref, uploadBytes, getDownloadURL }
+ * @returns {Promise<string>} Download URL do Firebase Storage
+ */
+export async function uploadImagemStorage(arquivo, opcoes = {}, storageSDK = null) {
+  const {
+    larguraMax = 500,
+    alturaMax = 500,
+    qualidade = 0.75,
+    pasta = 'produtos'
+  } = opcoes;
+
+  // 1. Comprime a imagem no canvas
+  const dataUrl = await new Promise((resolve, reject) => {
+    const leitor = new FileReader();
+    leitor.onerror = () => reject(new Error('Não foi possível ler a imagem.'));
+    leitor.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Imagem inválida.'));
+      img.onload = () => {
+        const escala = Math.min(1, larguraMax / Math.max(img.width, img.height), alturaMax / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * escala);
+        canvas.height = Math.round(img.height * escala);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', qualidade));
+      };
+      img.src = leitor.result;
+    };
+    leitor.readAsDataURL(arquivo);
+  });
+
+  // 2. Converte dataURL para Blob
+  const response = await fetch(dataUrl);
+  const blob = await response.blob();
+
+  // 3. Upload para Firebase Storage (usa SDK injetado ou importa dinamicamente no browser)
+  let { getStorage, ref: storageRef, uploadBytes, getDownloadURL } = storageSDK || {};
+  
+  if (!getStorage) {
+    // No browser: importa dinamicamente
+    const storageMod = await import('https://www.gstatic.com/firebasejs/10.8.0/firebase-storage.js');
+    ({ getStorage, ref: storageRef, uploadBytes, getDownloadURL } = storageMod);
+  } else {
+    ({ ref: storageRef } = storageSDK);
+  }
+  
+  const storage = getStorage();
+  const nomeArquivo = `${pasta}/${Date.now()}-${arquivo.name.replace(/\s+/g, '-')}`;
+  const storageReference = storageRef(storage, nomeArquivo);
+  
+  await uploadBytes(storageReference, blob);
+  
+  // 4. Retorna download URL
+  return await getDownloadURL(storageReference);
+}
