@@ -60,7 +60,7 @@ function criarAmbienteDom(htmlInicial = '') {
     toggle(nome, forcar) {
       const tem = this.contains(nome);
       const ativar = forcar === undefined ? !tem : !!forcar;
-      if (ativar) this.add(nome); else this.remove(nome);
+      if (ativar) {this.add(nome);} else {this.remove(nome);}
       return ativar;
     }
     contains(nome) { return this._obter().includes(nome); }
@@ -104,7 +104,7 @@ function criarAmbienteDom(htmlInicial = '') {
 
     get value() {
       if (this.tagName === 'SELECT') {
-        if (this._value) return this._value;
+        if (this._value) {return this._value;}
         const opt = this.children.find(c => c.tagName === 'OPTION' && c._attrs.selected !== undefined) || this.children[0];
         return opt ? opt.value : '';
       }
@@ -114,12 +114,12 @@ function criarAmbienteDom(htmlInicial = '') {
       this._value = v === undefined || v === null ? '' : String(v);
       if (this.tagName === 'SELECT') {
         const idx = this.children.findIndex(c => c.tagName === 'OPTION' && c.value === this._value);
-        if (idx >= 0) this.selectedIndex = idx;
+        if (idx >= 0) {this.selectedIndex = idx;}
       }
     }
 
     get textContent() {
-      if (this.children.length === 0) return this._textContent;
+      if (this.children.length === 0) {return this._textContent;}
       return this.children.map(c => c.textContent).join('');
     }
     set textContent(v) {
@@ -142,16 +142,16 @@ function criarAmbienteDom(htmlInicial = '') {
         const camel = k.slice(5).replace(/-([a-z])/g, (_, c) => c.toUpperCase());
         this.dataset[camel] = String(v);
       }
-      if (k === 'hidden') this.hidden = true;
-      if (k === 'checked') this.checked = true;
-      if (k === 'disabled') this.disabled = true;
-      if (k === 'value') this._value = String(v);
+      if (k === 'hidden') {this.hidden = true;}
+      if (k === 'checked') {this.checked = true;}
+      if (k === 'disabled') {this.disabled = true;}
+      if (k === 'value') {this._value = String(v);}
     }
     getAttribute(k) { return k in this._attrs ? this._attrs[k] : null; }
     hasAttribute(k) { return k in this._attrs; }
 
     appendChild(no) {
-      if (!no) return no;
+      if (!no) {return no;}
       no.parentNode = this;
       this.children.push(no);
       return no;
@@ -171,27 +171,27 @@ function criarAmbienteDom(htmlInicial = '') {
       this.append(...nos);
     }
     remove() {
-      if (!this.parentNode) return;
+      if (!this.parentNode) {return;}
       this.parentNode.children = this.parentNode.children.filter(c => c !== this);
       this.parentNode = null;
     }
 
     addEventListener(tipo, fn) {
-      if (!this._ouvintes.has(tipo)) this._ouvintes.set(tipo, []);
+      if (!this._ouvintes.has(tipo)) {this._ouvintes.set(tipo, []);}
       this._ouvintes.get(tipo).push(fn);
     }
     async dispatchEvent(evento) {
       evento.target = evento.target || this;
       evento.currentTarget = this;
-      if (!evento.preventDefault) evento.preventDefault = () => {};
-      if (!evento.stopPropagation) evento.stopPropagation = () => {};
+      if (!evento.preventDefault) {evento.preventDefault = () => {};}
+      if (!evento.stopPropagation) {evento.stopPropagation = () => {};}
       const lista = this._ouvintes.get(evento.type) || [];
       for (const fn of lista) {
         await fn.call(this, evento);
       }
-      if (evento.type === 'change' && typeof this.onchange === 'function') await this.onchange(evento);
-      if (evento.type === 'click' && typeof this.onclick === 'function') await this.onclick(evento);
-      if (evento.type === 'input' && typeof this.oninput === 'function') await this.oninput(evento);
+      if (evento.type === 'change' && typeof this.onchange === 'function') {await this.onchange(evento);}
+      if (evento.type === 'click' && typeof this.onclick === 'function') {await this.onclick(evento);}
+      if (evento.type === 'input' && typeof this.oninput === 'function') {await this.oninput(evento);}
       // Propaga click para ancestral com ouvinte (ex: .adm-abas)
       if (evento.type === 'click' && this.parentNode) {
         await this.parentNode.dispatchEvent({ ...evento, currentTarget: this.parentNode });
@@ -208,15 +208,15 @@ function criarAmbienteDom(htmlInicial = '') {
     scrollIntoView() {}
     reset() {
       this.querySelectorAll('input, textarea, select').forEach(campo => {
-        if (campo.type === 'checkbox' || campo.type === 'radio') campo.checked = false;
-        else campo.value = '';
+        if (campo.type === 'checkbox' || campo.type === 'radio') {campo.checked = false;}
+        else {campo.value = '';}
       });
     }
 
     closest(seletor) {
       let atual = this;
       while (atual && atual.nodeType === 1) {
-        if (casaSeletorSimples(atual, seletor)) return atual;
+        if (casaSeletorSimples(atual, seletor)) {return atual;}
         atual = atual.parentNode;
       }
       return null;
@@ -236,8 +236,8 @@ function criarAmbienteDom(htmlInicial = '') {
   function casaSeletorSimples(el, seletor) {
     let resto = seletor.trim();
     const pseudoChecked = resto.includes(':checked');
-    if (pseudoChecked) resto = resto.replace(':checked', '');
-    if (pseudoChecked && !el.checked) return false;
+    if (pseudoChecked) {resto = resto.replace(':checked', '');}
+    if (pseudoChecked && !el.checked) {return false;}
 
     const attrs = [];
     resto = resto.replace(/\[([^\]=]+)(?:=["']?([^"'\]]*)["']?)?\]/g, (_, k, v) => {
@@ -258,16 +258,16 @@ function criarAmbienteDom(htmlInicial = '') {
     });
 
     const tagEsperada = resto.trim().toUpperCase();
-    if (tagEsperada && el.tagName !== tagEsperada) return false;
-    if (idEsperado !== null && el.id !== idEsperado) return false;
-    for (const c of classes) if (!el.classList.contains(c)) return false;
+    if (tagEsperada && el.tagName !== tagEsperada) {return false;}
+    if (idEsperado !== null && el.id !== idEsperado) {return false;}
+    for (const c of classes) {if (!el.classList.contains(c)) {return false;}}
     for (const [k, v] of attrs) {
       if (v === undefined) {
-        if (!el.hasAttribute(k)) return false;
+        if (!el.hasAttribute(k)) {return false;}
       } else if (k === 'type') {
-        if (el.type !== v) return false;
+        if (el.type !== v) {return false;}
       } else if (k === 'name') {
-        if (el.name !== v) return false;
+        if (el.name !== v) {return false;}
       } else if (el.getAttribute(k) !== v) {
         return false;
       }
@@ -284,12 +284,12 @@ function criarAmbienteDom(htmlInicial = '') {
   }
 
   function coletarPorCadeia(raiz, cadeia, indice, encontrados) {
-    if (indice >= cadeia.length) return;
+    if (indice >= cadeia.length) {return;}
     const desc = coletarDescendentes(raiz);
     for (const el of desc) {
       if (casaSeletorSimples(el, cadeia[indice])) {
-        if (indice === cadeia.length - 1) encontrados.add(el);
-        else coletarPorCadeia(el, cadeia, indice + 1, encontrados);
+        if (indice === cadeia.length - 1) {encontrados.add(el);}
+        else {coletarPorCadeia(el, cadeia, indice + 1, encontrados);}
       }
     }
   }
@@ -301,22 +301,22 @@ function criarAmbienteDom(htmlInicial = '') {
       const topo = pilha[pilha.length - 1];
       if (tk.tipo === 'texto') {
         const limpo = tk.valor.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
-        if (topo.children.length === 0) topo._textContent += limpo;
+        if (topo.children.length === 0) {topo._textContent += limpo;}
         continue;
       }
       if (tk.fechando) {
-        if (pilha.length > 1) pilha.pop();
+        if (pilha.length > 1) {pilha.pop();}
         continue;
       }
       const el = new ElementoMock(tk.tag);
-      for (const [k, v] of Object.entries(tk.attrs)) el.setAttribute(k, v);
+      for (const [k, v] of Object.entries(tk.attrs)) {el.setAttribute(k, v);}
       topo.appendChild(el);
-      if (!tk.autoFechando) pilha.push(el);
+      if (!tk.autoFechando) {pilha.push(el);}
     }
   }
 
   const raiz = new ElementoMock('html');
-  if (htmlInicial) construirArvoreEm(raiz, htmlInicial);
+  if (htmlInicial) {construirArvoreEm(raiz, htmlInicial);}
 
   documento = {
     readyState: 'complete',
@@ -328,11 +328,11 @@ function criarAmbienteDom(htmlInicial = '') {
     querySelector: (sel) => raiz.querySelector(sel),
     querySelectorAll: (sel) => raiz.querySelectorAll(sel),
     addEventListener: (tipo, fn) => {
-      if (!ouvintesDocumento.has(tipo)) ouvintesDocumento.set(tipo, []);
+      if (!ouvintesDocumento.has(tipo)) {ouvintesDocumento.set(tipo, []);}
       ouvintesDocumento.get(tipo).push(fn);
     },
     async disparar(tipo, evento = {}) {
-      for (const fn of ouvintesDocumento.get(tipo) || []) await fn({ type: tipo, ...evento });
+      for (const fn of ouvintesDocumento.get(tipo) || []) {await fn({ type: tipo, ...evento });}
     }
   };
 
@@ -354,7 +354,7 @@ function criarBancoMemoria(dadosIniciais = {}) {
     const partes = dividirCaminho(caminho);
     let atual = dados;
     for (const p of partes) {
-      if (atual === null || atual === undefined || typeof atual !== 'object') return null;
+      if (atual === null || atual === undefined || typeof atual !== 'object') {return null;}
       atual = atual[p];
     }
     return atual === undefined ? null : JSON.parse(JSON.stringify(atual));
@@ -369,12 +369,12 @@ function criarBancoMemoria(dadosIniciais = {}) {
     let atual = dados;
     for (let i = 0; i < partes.length - 1; i++) {
       const p = partes[i];
-      if (!atual[p] || typeof atual[p] !== 'object') atual[p] = {};
+      if (!atual[p] || typeof atual[p] !== 'object') {atual[p] = {};}
       atual = atual[p];
     }
     const ultimo = partes[partes.length - 1];
-    if (valor === null || valor === undefined) delete atual[ultimo];
-    else atual[ultimo] = JSON.parse(JSON.stringify(valor));
+    if (valor === null || valor === undefined) {delete atual[ultimo];}
+    else {atual[ultimo] = JSON.parse(JSON.stringify(valor));}
   }
 
   function notificar(caminhoAlterado) {
@@ -394,7 +394,7 @@ function criarBancoMemoria(dadosIniciais = {}) {
       val: () => (val === null ? null : JSON.parse(JSON.stringify(val))),
       exists: () => val !== null && val !== undefined,
       forEach: (fn) => {
-        if (!val || typeof val !== 'object') return;
+        if (!val || typeof val !== 'object') {return;}
         for (const [k, v] of Object.entries(val)) {
           fn({ key: k, val: () => JSON.parse(JSON.stringify(v)) });
         }
@@ -412,12 +412,12 @@ function criarBancoMemoria(dadosIniciais = {}) {
       push(valor) {
         const chave = `-TestKey${String(seqPush++).padStart(6, '0')}`;
         const filho = criarRef(`${normalizado}/${chave}`);
-        if (valor !== undefined) return filho.set(valor);
+        if (valor !== undefined) {return filho.set(valor);}
         return filho;
       },
       async once(evento, cb) {
         const snap = criarSnapshot(normalizado);
-        if (cb) cb(snap);
+        if (cb) {cb(snap);}
         return snap;
       },
       on(evento, cb) {
@@ -442,8 +442,8 @@ function criarBancoMemoria(dadosIniciais = {}) {
         } else {
           const atual = lerNo(normalizado) || {};
           for (const [k, v] of Object.entries(objeto || {})) {
-            if (v === null || v === undefined) delete atual[k];
-            else atual[k] = v;
+            if (v === null || v === undefined) {delete atual[k];}
+            else {atual[k] = v;}
           }
           gravarNo(normalizado, atual);
           notificar(normalizado);
@@ -605,7 +605,7 @@ async function iniciarAdminTeste(dadosIniciais) {
   const urlDb = `data:text/javascript;base64,${Buffer.from(stubDb).toString('base64')}`;
   const urlVazio = `data:text/javascript;base64,${Buffer.from(stubVazio).toString('base64')}`;
 
-  let adminFonte = lerArquivo('admin.js')
+  const adminFonte = lerArquivo('admin.js')
     .replace('./firebase-config.js', urlAuth)
     .replace('https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js', urlAuth)
     .replace('https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js', urlDb)
@@ -765,7 +765,7 @@ test('Admin: cria novos sabores para combos, valida regras de saboresPermitidos,
   // Salva com 2 sabores válidos (bat-1 e idNovoSabor)
   await doc.getElementById('btn-desmarcar-todos-sabores').click();
   doc.querySelectorAll('#lista-sabores-combo input[type="checkbox"]').forEach(cb => {
-    if (cb.value === 'bat-1' || cb.value === idNovoSabor) cb.checked = true;
+    if (cb.value === 'bat-1' || cb.value === idNovoSabor) {cb.checked = true;}
   });
   doc.getElementById('prod-nome').value = 'Combo Monstro';
   await doc.getElementById('form-produto').dispatchEvent({ type: 'submit', submitter: doc.createElement('button') });

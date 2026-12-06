@@ -8,9 +8,9 @@
 (function () {
   'use strict';
 
-  var CHAVE_CACHE = 'drako_aparencia_cache_v1';
+  const CHAVE_CACHE = 'drako_aparencia_cache_v1';
 
-  var PADRAO = {
+  const PADRAO = {
     cores: {
       primaria: '#516e03',
       secundaria: '#2e5902',
@@ -36,13 +36,13 @@
   }
 
   function hexParaRgb(hex) {
-    if (!hex || typeof hex !== 'string') return { r: 0, g: 0, b: 0 };
-    var limpo = hex.replace('#', '').trim();
+    if (!hex || typeof hex !== 'string') {return { r: 0, g: 0, b: 0 };}
+    let limpo = hex.replace('#', '').trim();
     if (limpo.length === 3) {
       limpo = limpo.split('').map(function (c) { return c + c; }).join('');
     }
-    var num = parseInt(limpo, 16);
-    if (isNaN(num)) return { r: 0, g: 0, b: 0 };
+    const num = parseInt(limpo, 16);
+    if (isNaN(num)) {return { r: 0, g: 0, b: 0 };}
     return {
       r: (num >> 16) & 255,
       g: (num >> 8) & 255,
@@ -51,16 +51,16 @@
   }
 
   function ajustarBrilho(hex, percentual) {
-    var rgb = hexParaRgb(hex);
-    var fator = percentual / 100;
-    var r = clamp(rgb.r + (fator > 0 ? (255 - rgb.r) * fator : rgb.r * fator));
-    var g = clamp(rgb.g + (fator > 0 ? (255 - rgb.g) * fator : rgb.g * fator));
-    var b = clamp(rgb.b + (fator > 0 ? (255 - rgb.b) * fator : rgb.b * fator));
+    const rgb = hexParaRgb(hex);
+    const fator = percentual / 100;
+    const r = clamp(rgb.r + (fator > 0 ? (255 - rgb.r) * fator : rgb.r * fator));
+    const g = clamp(rgb.g + (fator > 0 ? (255 - rgb.g) * fator : rgb.g * fator));
+    const b = clamp(rgb.b + (fator > 0 ? (255 - rgb.b) * fator : rgb.b * fator));
     return '#' + r.toString(16).padStart(2, '0') + g.toString(16).padStart(2, '0') + b.toString(16).padStart(2, '0');
   }
 
   function luminanciaRelativa(rgb) {
-    var sRGB = [rgb.r, rgb.g, rgb.b].map(function (val) {
+    const sRGB = [rgb.r, rgb.g, rgb.b].map(function (val) {
       val /= 255;
       return val <= 0.03928 ? val / 12.92 : Math.pow((val + 0.055) / 1.055, 2.4);
     });
@@ -68,39 +68,39 @@
   }
 
   function calcularRazaoContraste(hex1, hex2) {
-    var lum1 = luminanciaRelativa(hexParaRgb(hex1));
-    var lum2 = luminanciaRelativa(hexParaRgb(hex2));
-    var maisClaro = Math.max(lum1, lum2);
-    var maisEscuro = Math.min(lum1, lum2);
+    const lum1 = luminanciaRelativa(hexParaRgb(hex1));
+    const lum2 = luminanciaRelativa(hexParaRgb(hex2));
+    const maisClaro = Math.max(lum1, lum2);
+    const maisEscuro = Math.min(lum1, lum2);
     return (maisClaro + 0.05) / (maisEscuro + 0.05);
   }
 
   function textoContraste(fundoHex) {
-    var branco = calcularRazaoContraste(fundoHex, '#ffffff');
-    var preto = calcularRazaoContraste(fundoHex, '#000000');
+    const branco = calcularRazaoContraste(fundoHex, '#ffffff');
+    const preto = calcularRazaoContraste(fundoHex, '#000000');
     return branco >= preto ? '#ffffff' : '#111827';
   }
 
   function aplicarAparenciaNoDocumento(dados) {
-    var raiz = document.documentElement;
-    var c = (dados && dados.cores) ? dados.cores : PADRAO.cores;
-    var tema = (dados && dados.tema) ? dados.tema : PADRAO.tema;
-    var cab = (dados && dados.cabecalho) ? dados.cabecalho : PADRAO.cabecalho;
-    var logo = (dados && dados.logo) ? dados.logo : PADRAO.logo;
+    const raiz = document.documentElement;
+    const c = (dados && dados.cores) ? dados.cores : PADRAO.cores;
+    const tema = (dados && dados.tema) ? dados.tema : PADRAO.tema;
+    const cab = (dados && dados.cabecalho) ? dados.cabecalho : PADRAO.cabecalho;
+    const logo = (dados && dados.logo) ? dados.logo : PADRAO.logo;
 
-    var escuro = tema === 'escuro';
+    let escuro = tema === 'escuro';
     if (tema === 'auto') {
       escuro = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     }
 
     raiz.setAttribute('data-tema', escuro ? 'escuro' : 'claro');
 
-    var primaria = c.primaria || PADRAO.cores.primaria;
-    var secundaria = c.secundaria || PADRAO.cores.secundaria;
-    var destaque = c.destaque || PADRAO.cores.destaque;
-    var fundo = c.fundo || PADRAO.cores.fundo;
+    const primaria = c.primaria || PADRAO.cores.primaria;
+    const secundaria = c.secundaria || PADRAO.cores.secundaria;
+    const destaque = c.destaque || PADRAO.cores.destaque;
+    const fundo = c.fundo || PADRAO.cores.fundo;
 
-    var rgbP = hexParaRgb(primaria);
+    const rgbP = hexParaRgb(primaria);
 
     // Design Tokens Novos
     raiz.style.setProperty('--cor-primaria', primaria);
@@ -146,7 +146,7 @@
     raiz.style.setProperty('--cor-categoria-ativa', primaria);
 
     // Cabeçalho
-    var cabecalhoEl = document.querySelector('.main-header');
+    const cabecalhoEl = document.querySelector('.main-header');
     if (cabecalhoEl) {
       if (cab.tipo === 'gradiente' && cab.gradiente) {
         cabecalhoEl.style.background = cab.gradiente;
@@ -158,12 +158,12 @@
         cabecalhoEl.style.background = cab.cor || secundaria;
       }
 
-      var escurecer = (cab.escurecimento !== undefined ? cab.escurecimento : 40) / 100;
+      const escurecer = (cab.escurecimento !== undefined ? cab.escurecimento : 40) / 100;
       cabecalhoEl.style.setProperty('--escurecimento-cabecalho', escurecer);
     }
 
     // Logo e favicon
-    var logos = document.querySelectorAll('.logo, #logo-empresa');
+    const logos = document.querySelectorAll('.logo, #logo-empresa');
     logos.forEach(function (img) {
       if (logo.src) {
         img.src = logo.src;
@@ -177,7 +177,7 @@
       }
     });
 
-    var favicon = document.querySelector('link[rel="icon"]');
+    const favicon = document.querySelector('link[rel="icon"]');
     if (favicon && logo.src) {
       favicon.href = logo.src;
     }
@@ -185,11 +185,11 @@
 
   // 1. Aplica imediatamente o que estiver no cache local
   try {
-    var cacheSalvo = localStorage.getItem(CHAVE_CACHE);
+    const cacheSalvo = localStorage.getItem(CHAVE_CACHE);
     if (cacheSalvo) {
       aplicarAparenciaNoDocumento(JSON.parse(cacheSalvo));
     }
-  } catch (e) {}
+  } catch (e) { /* ignore cache read errors */ }
 
   // 2. Conecta ao Firebase Realtime Database com listener em tempo real
   function iniciarMonitoramento() {
@@ -199,11 +199,11 @@
     }
 
     firebase.database().ref('configuracoes/aparencia').on('value', function (snapshot) {
-      var val = snapshot.val();
+      const val = snapshot.val();
       if (val) {
         try {
           localStorage.setItem(CHAVE_CACHE, JSON.stringify(val));
-        } catch (e) {}
+        } catch (e) { /* ignore cache write errors */ }
         aplicarAparenciaNoDocumento(val);
       } else {
         aplicarAparenciaNoDocumento(PADRAO);
@@ -215,11 +215,11 @@
   if (window.matchMedia) {
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {
       try {
-        var dados = JSON.parse(localStorage.getItem(CHAVE_CACHE) || 'null');
+        const dados = JSON.parse(localStorage.getItem(CHAVE_CACHE) || 'null');
         if (dados && dados.tema === 'auto') {
           aplicarAparenciaNoDocumento(dados);
         }
-      } catch (e) {}
+      } catch (e) { /* ignore parse errors */ }
     });
   }
 

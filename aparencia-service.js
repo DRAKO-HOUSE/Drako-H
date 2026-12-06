@@ -4,7 +4,7 @@
  */
 
 import { db, auth } from './firebase-config.js';
-import { ref, set, get, update, onValue } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js';
+import { ref, get, update, onValue } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js';
 
 export const PALETAS_PREDEFINIDAS = [
   {
@@ -128,7 +128,7 @@ export const CONFIG_APARENCIA_PADRAO = {
  */
 export async function salvarAparencia(dadosAparencia) {
   const usuario = auth.currentUser;
-  if (!usuario) throw new Error('Usuário não autenticado.');
+  if (!usuario) {throw new Error('Usuário não autenticado.');}
 
   const agora = Date.now();
   const configuracaoCompleta = {
@@ -190,7 +190,7 @@ export function assinarHistorico(callback) {
   const histRef = ref(db, 'configuracoes/aparenciaHistorico');
   return onValue(histRef, snapshot => {
     const val = snapshot.val();
-    if (!val) return callback([]);
+    if (!val) {return callback([]);}
     const lista = Object.values(val);
     lista.sort((a, b) => (b.atualizadoEm || 0) - (a.atualizadoEm || 0));
     callback(lista);

@@ -25,8 +25,8 @@ export const bluetoothDisponivel = () => typeof navigator !== 'undefined' && !!n
 export const impressoraConectada = () => !!(estado.caracteristica && estado.dispositivo?.gatt?.connected);
 
 export function configurarCallbacks({ aoMudarStatus, aoFalhar }) {
-  if (aoMudarStatus) estado.aoMudarStatus = aoMudarStatus;
-  if (aoFalhar) estado.aoFalhar = aoFalhar;
+  if (aoMudarStatus) {estado.aoMudarStatus = aoMudarStatus;}
+  if (aoFalhar) {estado.aoFalhar = aoFalhar;}
 }
 
 // ---------- Conexão ----------
@@ -37,7 +37,7 @@ async function abrirCanal(dispositivo) {
   for (const servico of await servidor.getPrimaryServices()) {
     const caracteristicas = await servico.getCharacteristics();
     const gravavel = caracteristicas.find(c => c.properties.write || c.properties.writeWithoutResponse);
-    if (gravavel) return gravavel;
+    if (gravavel) {return gravavel;}
   }
   throw new Error('Esta impressora não tem canal de escrita compatível.');
 }
@@ -46,7 +46,7 @@ async function abrirCanal(dispositivo) {
 async function aoDesconectar() {
   estado.caracteristica = null;
   estado.aoMudarStatus(false, estado.dispositivo?.name);
-  if (estado.desconexaoManual || estado.reconectando) return;
+  if (estado.desconexaoManual || estado.reconectando) {return;}
   estado.reconectando = true;
   try {
     estado.caracteristica = await abrirCanal(estado.dispositivo);
@@ -60,12 +60,12 @@ async function aoDesconectar() {
 
 // Precisa ser chamada a partir de um clique (exigência do Web Bluetooth).
 export async function conectarImpressora() {
-  if (!bluetoothDisponivel()) throw new Error(MSG_SEM_BLUETOOTH);
+  if (!bluetoothDisponivel()) {throw new Error(MSG_SEM_BLUETOOTH);}
   const dispositivo = await navigator.bluetooth.requestDevice({
     acceptAllDevices: true,
     optionalServices: UUIDS_SERVICO
   });
-  if (estado.dispositivo) estado.dispositivo.removeEventListener('gattserverdisconnected', aoDesconectar);
+  if (estado.dispositivo) {estado.dispositivo.removeEventListener('gattserverdisconnected', aoDesconectar);}
   estado.dispositivo = dispositivo;
   estado.desconexaoManual = false;
   dispositivo.addEventListener('gattserverdisconnected', aoDesconectar);
@@ -75,7 +75,7 @@ export async function conectarImpressora() {
 
 export function desconectarImpressora() {
   estado.desconexaoManual = true;
-  if (estado.dispositivo?.gatt?.connected) estado.dispositivo.gatt.disconnect();
+  if (estado.dispositivo?.gatt?.connected) {estado.dispositivo.gatt.disconnect();}
   estado.caracteristica = null;
   estado.aoMudarStatus(false, estado.dispositivo?.name);
 }
@@ -85,13 +85,13 @@ export function desconectarImpressora() {
 const esperar = (ms) => new Promise(r => setTimeout(r, ms));
 
 async function escrever(bytes) {
-  if (!impressoraConectada()) throw new Error('Impressora não conectada.');
+  if (!impressoraConectada()) {throw new Error('Impressora não conectada.');}
   const c = estado.caracteristica;
   const semResposta = c.properties.writeWithoutResponse && c.writeValueWithoutResponse;
   for (let i = 0; i < bytes.length; i += TAMANHO_PEDACO) {
     const pedaco = bytes.slice(i, i + TAMANHO_PEDACO);
-    if (semResposta) await c.writeValueWithoutResponse(pedaco);
-    else await c.writeValue(pedaco);
+    if (semResposta) {await c.writeValueWithoutResponse(pedaco);}
+    else {await c.writeValue(pedaco);}
     await esperar(ESPERA_ENTRE_PEDACOS_MS);
   }
 }
@@ -118,11 +118,11 @@ function quebrar(texto, largura) {
       linhas.push(p.slice(0, largura));
       p = p.slice(largura);
     }
-    if (!atual) atual = p;
-    else if ((atual + ' ' + p).length <= largura) atual += ' ' + p;
+    if (!atual) {atual = p;}
+    else if ((atual + ' ' + p).length <= largura) {atual += ' ' + p;}
     else { linhas.push(atual); atual = p; }
   }
-  if (atual) linhas.push(atual);
+  if (atual) {linhas.push(atual);}
   return linhas;
 }
 
@@ -130,7 +130,7 @@ function quebrar(texto, largura) {
 function duasColunas(esquerda, direita, colunas, negrito = false) {
   const valor = semAcento(direita);
   const partes = quebrar(esquerda, Math.max(colunas - valor.length - 1, 8));
-  if (!partes.length) partes.push('');
+  if (!partes.length) {partes.push('');}
   return partes.map((t, i) => ({
     texto: i === partes.length - 1 ? t.padEnd(colunas - valor.length) + valor : t,
     negrito
@@ -156,20 +156,20 @@ export function montarCupom(pedido, { nomeRestaurante = 'DRAKO HOUSE', colunas =
   if (entrega) {
     add(`End: ${cliente.endereco || ''}, ${cliente.numero || ''}`);
     add(`Bairro: ${cliente.bairro || ''}`);
-    if (cliente.referencia) add(`Ref: ${cliente.referencia}`);
+    if (cliente.referencia) {add(`Ref: ${cliente.referencia}`);}
   }
   separador();
   for (const item of itens) {
     duasColunas(`${item.qtd}x ${item.nome}`, dinheiro(item.subtotal), colunas).forEach(l => linhas.push(l));
-    for (const a of item.adicionais || []) add(`  + ${a.nome}`);
-    if (item.observacao) add(`  Obs: ${item.observacao}`);
+    for (const a of item.adicionais || []) {add(`  + ${a.nome}`);}
+    if (item.observacao) {add(`  Obs: ${item.observacao}`);}
   }
   separador();
   duasColunas('Subtotal', dinheiro(pedido.subtotal), colunas).forEach(l => linhas.push(l));
-  if (entrega) duasColunas('Taxa de entrega', dinheiro(pedido.taxa), colunas).forEach(l => linhas.push(l));
+  if (entrega) {duasColunas('Taxa de entrega', dinheiro(pedido.taxa), colunas).forEach(l => linhas.push(l));}
   duasColunas('TOTAL', dinheiro(pedido.total), colunas, true).forEach(l => linhas.push(l));
   add(`Pagamento: ${pedido.pagamento || ''}`);
-  if (pedido.troco) add(`Troco para: ${pedido.troco}`);
+  if (pedido.troco) {add(`Troco para: ${pedido.troco}`);}
   separador();
   add('Obrigado pela preferencia', { centro: true });
   return linhas;
@@ -183,7 +183,7 @@ function paraEscPos(linhas) {
     const c = !!l.centro, n = !!l.negrito;
     if (c !== centro) { bytes.push(0x1B, 0x61, c ? 1 : 0); centro = c; }   // ESC a : alinhamento
     if (n !== negrito) { bytes.push(0x1B, 0x45, n ? 1 : 0); negrito = n; } // ESC E : negrito
-    for (const ch of l.texto) bytes.push(ch.charCodeAt(0) & 0xFF);
+    for (const ch of l.texto) {bytes.push(ch.charCodeAt(0) & 0xFF);}
     bytes.push(0x0A);
   }
   bytes.push(0x1B, 0x45, 0, 0x1B, 0x61, 0);          // volta ao normal

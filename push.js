@@ -45,7 +45,7 @@ function isIosNaoInstalado() {
  */
 function atualizarBotao(estadoPermissao) {
   const btn = document.getElementById('btnNotificacoes');
-  if (!btn) return;
+  if (!btn) {return;}
 
   if (estadoPermissao === 'concedida') {
     btn.innerHTML = '🔔 Notificações Ativas';
@@ -112,7 +112,7 @@ async function salvarTokenNoBanco(token) {
  * Exibe o aviso em primeiro plano e toca som de notificação se disponível.
  */
 function ouvirMensagensPrimeiroPlano() {
-  if (!messagingInstancia) return;
+  if (!messagingInstancia) {return;}
 
   onMessage(messagingInstancia, (payload) => {
     const dados = payload.data || {};
@@ -167,7 +167,7 @@ export async function ativarNotificacoes() {
   }
 
   try {
-    if (btn) btn.disabled = true;
+    if (btn) {btn.disabled = true;}
 
     // 2. Solicita permissão explícita
     const permissao = await Notification.requestPermission();
@@ -198,7 +198,7 @@ export async function ativarNotificacoes() {
       toast('Erro ao ativar notificações: ' + (erro.message || 'Tente novamente.'));
     }
   } finally {
-    if (btn) btn.disabled = false;
+    if (btn) {btn.disabled = false;}
   }
 }
 
@@ -210,7 +210,7 @@ export async function iniciarPush() {
   const suportado = await isSupported().catch(() => false);
   if (!suportado || !('Notification' in window)) {
     const btn = document.getElementById('btnNotificacoes');
-    if (btn) btn.style.display = 'none';
+    if (btn) {btn.style.display = 'none';}
     return;
   }
 

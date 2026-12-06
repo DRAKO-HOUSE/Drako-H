@@ -9,7 +9,7 @@ import { gerarVariacoesCor, garantirTextoContraste } from './utils-cor.js';
  * Aplica todos os tokens de cores, derivados e tema no elemento especificado (default: document.documentElement).
  */
 export function aplicarTokensAparencia(config, elementoRaiz = document.documentElement) {
-  if (!config) return;
+  if (!config) {return;}
 
   const cores = config.cores || {};
   const primaria = cores.primaria || '#516e03';

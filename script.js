@@ -106,7 +106,7 @@ let bairrosEntrega = calcularBairrosEfetivos();
 
 // Enquanto a entrega nunca foi configurada, usa a lista antiga de bairros para não quebrar o checkout
 function calcularBairrosEfetivos() {
-    if (configEntregaBruta === null) return bairrosBrutos || { ...BAIRROS_PADRAO };
+    if (configEntregaBruta === null) {return bairrosBrutos || { ...BAIRROS_PADRAO };}
     return bairrosBrutos || {};
 }
 
@@ -129,11 +129,11 @@ function esc(texto) {
 function el(tag, props = {}, ...filhos) {
     const no = document.createElement(tag);
     for (const [chave, valor] of Object.entries(props)) {
-        if (valor === undefined || valor === null || valor === false) continue;
-        if (chave === 'text') no.textContent = valor;
-        else if (chave.startsWith('on')) no.addEventListener(chave.slice(2), valor);
-        else if (chave in no) no[chave] = valor;
-        else no.setAttribute(chave, valor);
+        if (valor === undefined || valor === null || valor === false) {continue;}
+        if (chave === 'text') {no.textContent = valor;}
+        else if (chave.startsWith('on')) {no.addEventListener(chave.slice(2), valor);}
+        else if (chave in no) {no[chave] = valor;}
+        else {no.setAttribute(chave, valor);}
     }
     no.append(...filhos.flat().filter(f => f !== null && f !== undefined && f !== false));
     return no;
@@ -154,10 +154,10 @@ function telefoneValido(digitos) {
 
 function formatarTelefone(digitos) {
     const d = somenteDigitos(digitos).slice(0, 13);
-    if (d.length <= 2) return d;
-    if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
-    if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
-    if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 3)} ${d.slice(3, 7)}-${d.slice(7)}`;
+    if (d.length <= 2) {return d;}
+    if (d.length <= 6) {return `(${d.slice(0, 2)}) ${d.slice(2)}`;}
+    if (d.length <= 10) {return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;}
+    if (d.length === 11) {return `(${d.slice(0, 2)}) ${d.slice(2, 3)} ${d.slice(3, 7)}-${d.slice(7)}`;}
     return d;
 }
 
@@ -167,7 +167,7 @@ window.formatarCampoTelefone = function (input) {
 };
 
 function formatarDataHora(timestamp) {
-    if (!timestamp) return '';
+    if (!timestamp) {return '';}
     const data = new Date(timestamp);
     return data.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
@@ -191,8 +191,8 @@ function categoriasOrdenadas() {
 
 function tipoDaCategoria(categoriaId) {
     const categoria = categoriasCardapio[categoriaId];
-    if (categoria && TIPOS_CATEGORIA[categoria.tipo]) return categoria.tipo;
-    if (categoriaId === 'batatas' || categoriaId === 'combos') return categoriaId;
+    if (categoria && TIPOS_CATEGORIA[categoria.tipo]) {return categoria.tipo;}
+    if (categoriaId === 'batatas' || categoriaId === 'combos') {return categoriaId;}
     return 'simples';
 }
 
@@ -208,8 +208,8 @@ function bairrosOrdenados() {
 
 // Taxa de entrega conforme a configuração do painel
 function obterTaxaEntrega(bairroId) {
-    if (!configEntrega.cobrarTaxa) return 0;
-    if (configEntrega.modo === 'unica') return parseFloat(configEntrega.taxaUnica) || 0;
+    if (!configEntrega.cobrarTaxa) {return 0;}
+    if (configEntrega.modo === 'unica') {return parseFloat(configEntrega.taxaUnica) || 0;}
     const bairro = bairrosEntrega[bairroId];
     return bairro ? (parseFloat(bairro.taxa) || 0) : 0;
 }
@@ -218,7 +218,7 @@ function obterTaxaEntrega(bairroId) {
 let timerToast = null;
 function mostrarToast(mensagem, tipo = 'ok') {
     const toast = document.getElementById('toast-aviso');
-    if (!toast) return;
+    if (!toast) {return;}
     toast.textContent = mensagem;
     toast.className = `toast-aviso visivel ${tipo === 'erro' ? 'erro' : ''}`;
     clearTimeout(timerToast);
@@ -299,7 +299,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const containers = ['lista-destaques', ...categoriasOrdenadas().map(([id]) => `lista-${id}`)];
         containers.forEach(cid => {
             const el = document.getElementById(cid);
-            if (el) el.innerHTML = HTML_SKELETON;
+            if (el) {el.innerHTML = HTML_SKELETON;}
         });
     }
 
@@ -335,11 +335,11 @@ document.addEventListener('DOMContentLoaded', () => {
     function garantirSecoesCategorias() {
         const container = document.getElementById('secoes-categorias');
         const nav = document.getElementById('nav-categorias');
-        if (!container || !nav) return;
+        if (!container || !nav) {return;}
 
         const lista = categoriasOrdenadas();
         const assinatura = JSON.stringify(lista);
-        if (assinatura === assinaturaCategorias && container.children.length === lista.length) return;
+        if (assinatura === assinaturaCategorias && container.children.length === lista.length) {return;}
         assinaturaCategorias = assinatura;
 
         container.innerHTML = '';
@@ -360,10 +360,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const listaDestaques = document.getElementById('lista-destaques');
         const categorias = categoriasOrdenadas();
-        if (listaDestaques) listaDestaques.innerHTML = '';
+        if (listaDestaques) {listaDestaques.innerHTML = '';}
         categorias.forEach(([id]) => {
             const el = document.getElementById(`lista-${id}`);
-            if (el) el.innerHTML = '';
+            if (el) {el.innerHTML = '';}
         });
 
         if (!dados || Object.keys(dados).length === 0) {
@@ -376,12 +376,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
         Object.keys(dados).forEach((id) => {
             const produto = dados[id];
-            if (!produto) return;
+            if (!produto) {return;}
             produto.id = id;
 
             // Produto de categoria excluída fica oculto até o dono escolher outra categoria
             const listaCategoria = categoriasCardapio[produto.categoria] ? document.getElementById(`lista-${produto.categoria}`) : null;
-            if (!listaCategoria) return;
+            if (!listaCategoria) {return;}
 
             if (produto.destaque) {
                 qtdDestaques++;
@@ -396,11 +396,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Atualizar contadores visuais nas seções
         const cntDestaques = document.getElementById('contador-destaques');
-        if (cntDestaques) cntDestaques.innerText = `${qtdDestaques} item${qtdDestaques !== 1 ? 's' : ''}`;
+        if (cntDestaques) {cntDestaques.innerText = `${qtdDestaques} item${qtdDestaques !== 1 ? 's' : ''}`;}
         categorias.forEach(([id]) => {
             const qtd = qtdPorCategoria[id] || 0;
             const contador = document.getElementById(`contador-${id}`);
-            if (contador) contador.innerText = `${qtd} item${qtd !== 1 ? 's' : ''}`;
+            if (contador) {contador.innerText = `${qtd} item${qtd !== 1 ? 's' : ''}`;}
             const lista = document.getElementById(`lista-${id}`);
             if (lista && qtd === 0) {
                 lista.innerHTML = '<p style="color:#888; font-size:0.9rem; padding:15px;">Nenhum produto cadastrado nesta categoria.</p>';
@@ -418,7 +418,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (navDestaques.classList.contains('active')) {
                     navDestaques.classList.remove('active');
                     const primeiroLink = document.querySelector('.menu-categorias a[data-categoria-dinamica]');
-                    if (primeiroLink) primeiroLink.classList.add('active');
+                    if (primeiroLink) {primeiroLink.classList.add('active');}
                 }
             } else {
                 secDestaques.style.display = 'block';
@@ -431,7 +431,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Se o cliente estava buscando algo, mantém o filtro aplicado
         const campoBusca = document.getElementById('campo-busca');
-        if (campoBusca && campoBusca.value.trim()) filtrarCardapio(campoBusca.value);
+        if (campoBusca && campoBusca.value.trim()) {filtrarCardapio(campoBusca.value);}
     }
 
     function exibirEstadoVazioCardapio() {
@@ -439,43 +439,43 @@ document.addEventListener('DOMContentLoaded', () => {
         const containers = ['lista-destaques', ...categoriasOrdenadas().map(([id]) => `lista-${id}`)];
         containers.forEach(cid => {
             const el = document.getElementById(cid);
-            if (el) el.innerHTML = '<p style="color:#888; font-size:0.9rem; padding:15px;">Nenhum produto cadastrado nesta categoria.</p>';
+            if (el) {el.innerHTML = '<p style="color:#888; font-size:0.9rem; padding:15px;">Nenhum produto cadastrado nesta categoria.</p>';}
         });
     }
 
     // --- Monitoramento Firebase Otimizado ---
 
     function monitorarAdicionais() {
-        if (!firebaseDisponivel()) return;
+        if (!firebaseDisponivel()) {return;}
         firebase.database().ref('adicionais').on('value', (snapshot) => {
             listaAdicionais = snapshot.val() || {};
             salvarCacheLocal(CACHE_KEY_ADICIONAIS, listaAdicionais);
-        }, (error) => {
+        }, (_error) => {
             // Silently handle error
         });
     }
 
     function monitorarSabores() {
-        if (!firebaseDisponivel()) return;
+        if (!firebaseDisponivel()) {return;}
         firebase.database().ref('sabores').on('value', (snapshot) => {
             listaSabores = Object.fromEntries(
                 Object.entries(snapshot.val() || {}).filter(([, s]) => s && s.nome && s.disponivel !== false)
             );
             salvarCacheLocal(CACHE_KEY_SABORES, listaSabores);
-        }, (error) => {
+        }, (_error) => {
             // Silently handle error
         });
     }
 
     function carregarCardapio() {
-        if (!firebaseDisponivel()) return;
+        if (!firebaseDisponivel()) {return;}
 
         firebase.database().ref('produtos').on('value', (snapshot) => {
             dadosProdutos = Object.fromEntries(Object.entries(snapshot.val() || {}).filter(([, p]) => p && p.disponivel !== false));
             salvarCacheLocal(CACHE_KEY_PRODUTOS, dadosProdutos);
             renderizarListasCardapio(dadosProdutos);
-            if (typeof aoAtualizarCategoriasAdmin === 'function') aoAtualizarCategoriasAdmin();
-        }, (error) => {
+            if (typeof aoAtualizarCategoriasAdmin === 'function') {aoAtualizarCategoriasAdmin();}
+        }, (_error) => {
             // Silently handle error
             if (!dadosProdutos || Object.keys(dadosProdutos).length === 0) {
                 exibirEstadoVazioCardapio();
@@ -486,36 +486,36 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- Categorias, bairros e taxa de entrega em tempo real ---
 
     function monitorarCategorias() {
-        if (!firebaseDisponivel()) return;
+        if (!firebaseDisponivel()) {return;}
         firebase.database().ref('categorias').on('value', (snapshot) => {
             // Sem categorias no banco ainda: continua com as 3 categorias originais
             categoriasCardapio = snapshot.val() || { ...CATEGORIAS_PADRAO };
             gravarLocal(CACHE_KEY_CATEGORIAS, categoriasCardapio);
             renderizarListasCardapio(dadosProdutos);
-            if (typeof aoAtualizarCategoriasAdmin === 'function') aoAtualizarCategoriasAdmin();
-        }, (error) => { /* Silently handle error */ });
+            if (typeof aoAtualizarCategoriasAdmin === 'function') {aoAtualizarCategoriasAdmin();}
+        }, (_error) => { /* Silently handle error */ });
     }
 
     function aplicarDadosEntrega() {
         configEntrega = { ...CONFIG_ENTREGA_PADRAO, ...(configEntregaBruta || {}) };
         bairrosEntrega = calcularBairrosEfetivos();
         popularSelectBairros();
-        if (typeof aoAtualizarEntregaAdmin === 'function') aoAtualizarEntregaAdmin();
+        if (typeof aoAtualizarEntregaAdmin === 'function') {aoAtualizarEntregaAdmin();}
     }
 
     function monitorarEntrega() {
-        if (!firebaseDisponivel()) return;
+        if (!firebaseDisponivel()) {return;}
         firebase.database().ref('configuracoes/entrega').on('value', (snapshot) => {
             configEntregaBruta = snapshot.val();
             gravarLocal(CACHE_KEY_ENTREGA, configEntregaBruta);
             aplicarDadosEntrega();
-        }, (error) => { /* Silently handle error */ });
+        }, (_error) => { /* Silently handle error */ });
 
         firebase.database().ref('bairros').on('value', (snapshot) => {
             bairrosBrutos = snapshot.val();
             gravarLocal(CACHE_KEY_BAIRROS, bairrosBrutos);
             aplicarDadosEntrega();
-        }, (error) => { /* Silently handle error */ });
+        }, (_error) => { /* Silently handle error */ });
     }
 
     // --- Criação do Card de Produto (XSS-safe usando el()) ---
@@ -627,7 +627,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     window.abrirModalCustomizacao = (idProduto) => {
         const produto = dadosProdutos[idProduto];
-        if (!produto) return;
+        if (!produto) {return;}
 
         prodCustomizando = { id: idProduto, ...produto };
         customTamanhoSelecionado = 'M';
@@ -636,7 +636,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Foto e dados do produto no modal
         const imgEl = document.getElementById('custom-prod-img');
-        if (imgEl) imgEl.src = produto.foto || './assets/logo.jpeg';
+        if (imgEl) {imgEl.src = produto.foto || './assets/logo.jpeg';}
         document.getElementById('custom-prod-nome').innerText = produto.nome;
         document.getElementById('custom-prod-desc').innerText = produto.descricao || '';
         document.getElementById('custom-prod-obs').value = '';
@@ -703,13 +703,13 @@ document.addEventListener('DOMContentLoaded', () => {
         customTamanhoSelecionado = tamanho;
         const cardM = document.getElementById('card-tam-M');
         const cardG = document.getElementById('card-tam-G');
-        if (cardM) cardM.classList.toggle('selecionado', tamanho === 'M');
-        if (cardG) cardG.classList.toggle('selecionado', tamanho === 'G');
+        if (cardM) {cardM.classList.toggle('selecionado', tamanho === 'M');}
+        if (cardG) {cardG.classList.toggle('selecionado', tamanho === 'G');}
 
         const radioM = cardM?.querySelector('input');
         const radioG = cardG?.querySelector('input');
-        if (radioM) radioM.checked = (tamanho === 'M');
-        if (radioG) radioG.checked = (tamanho === 'G');
+        if (radioM) {radioM.checked = (tamanho === 'M');}
+        if (radioG) {radioG.checked = (tamanho === 'G');}
 
         atualizarTotalModalCustomizacao();
     };
@@ -717,10 +717,10 @@ document.addEventListener('DOMContentLoaded', () => {
     window.toggleAdicionalCustom = (id, nome, preco, inputEl) => {
         const itemEl = document.getElementById(`item-add-${id}`);
         if (inputEl.checked) {
-            if (itemEl) itemEl.classList.add('ativo');
+            if (itemEl) {itemEl.classList.add('ativo');}
             customAdicionaisSelecionados.push({ id, nome, preco });
         } else {
-            if (itemEl) itemEl.classList.remove('ativo');
+            if (itemEl) {itemEl.classList.remove('ativo');}
             customAdicionaisSelecionados = customAdicionaisSelecionados.filter(a => a.id !== id);
         }
         atualizarTotalModalCustomizacao();
@@ -733,7 +733,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     function atualizarTotalModalCustomizacao() {
-        if (!prodCustomizando) return;
+        if (!prodCustomizando) {return;}
         const precoBase = customTamanhoSelecionado === 'G' && prodCustomizando.precoG
             ? parseFloat(prodCustomizando.precoG)
             : parseFloat(prodCustomizando.precoM);
@@ -749,7 +749,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     window.adicionarItemCustomizadoAoCarrinho = () => {
-        if (!prodCustomizando) return;
+        if (!prodCustomizando) {return;}
 
         const observacao = document.getElementById('custom-prod-obs').value.trim();
         const precoBase = customTamanhoSelecionado === 'G' && prodCustomizando.precoG
@@ -840,7 +840,7 @@ document.addEventListener('DOMContentLoaded', () => {
             : (brutoPermitidos && typeof brutoPermitidos === 'object' ? Object.values(brutoPermitidos) : null);
 
         // Compatibilidade: combos antigos sem saboresPermitidos continuam exibindo todos os sabores
-        if (!listaPermitidos) return todosSaboresAtivos;
+        if (!listaPermitidos) {return todosSaboresAtivos;}
 
         const conjuntoPermitidos = new Set(listaPermitidos);
         return todosSaboresAtivos.filter(([idSabor]) => conjuntoPermitidos.has(idSabor));
@@ -850,7 +850,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const produtoCombo = typeof produtoOuId === 'string'
             ? (dadosProdutos[produtoOuId] ? { id: produtoOuId, ...dadosProdutos[produtoOuId] } : null)
             : produtoOuId;
-        if (!produtoCombo) return;
+        if (!produtoCombo) {return;}
 
         comboAtualParaSelecao = produtoCombo;
         const maxSabores = parseInt(produtoCombo.quantidadeSabores ?? produtoCombo.qtdSabores, 10) || 2;
@@ -860,7 +860,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('modal-combo-titulo').textContent = `${produtoCombo.nome}`;
 
         const atualizarDescricaoSabores = (qtdMarcada) => {
-            if (!descricaoEl) return;
+            if (!descricaoEl) {return;}
             descricaoEl.textContent = maxSabores === 1
                 ? `Selecione 1 sabor de batata (${qtdMarcada}/1):`
                 : `Selecione exatamente ${maxSabores} sabores de batata (${qtdMarcada}/${maxSabores}):`;
@@ -873,9 +873,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const saboresDisponiveis = obterSaboresPermitidosCombo(produtoCombo);
         if (saboresDisponiveis.length === 0) {
             opcoesContainer.innerHTML = '<p style="padding:15px; text-align:center;">Nenhum sabor disponível para este combo no momento.</p>';
-            if (btnConfirmar) btnConfirmar.disabled = true;
+            if (btnConfirmar) {btnConfirmar.disabled = true;}
         } else {
-            if (btnConfirmar) btnConfirmar.disabled = false;
+            if (btnConfirmar) {btnConfirmar.disabled = false;}
             opcoesContainer.innerHTML = '';
             saboresDisponiveis.forEach(([, batata]) => {
                 const label = el('label', { className: 'adicional-custom-item', style: 'margin-bottom: 8px' });
@@ -906,7 +906,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
-        if (btnConfirmar) btnConfirmar.onclick = adicionarComboComSaboresAoCarrinho;
+        if (btnConfirmar) {btnConfirmar.onclick = adicionarComboComSaboresAoCarrinho;}
         modal.style.display = 'flex';
     };
 
@@ -981,8 +981,8 @@ document.addEventListener('DOMContentLoaded', () => {
         // Elementos do resumo e modal
         const elTotalItens = document.getElementById('total-itens');
         const elSubtotal = document.getElementById('preco-subtotal');
-        if (elTotalItens) elTotalItens.innerText = totalItens;
-        if (elSubtotal) elSubtotal.innerText = precoTotalProdutos.toFixed(2).replace('.', ',');
+        if (elTotalItens) {elTotalItens.innerText = totalItens;}
+        if (elSubtotal) {elSubtotal.innerText = precoTotalProdutos.toFixed(2).replace('.', ',');}
 
         // Barra Flutuante de Carrinho
         const barraFlutuante = document.getElementById('barra-carrinho-flutuante');
@@ -992,8 +992,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (barraFlutuante) {
             if (totalItens > 0) {
                 barraFlutuante.style.display = 'flex';
-                if (flutuanteItens) flutuanteItens.innerText = totalItens;
-                if (flutuanteValor) flutuanteValor.innerText = (precoTotalProdutos + taxaEntregaAtual).toFixed(2).replace('.', ',');
+                if (flutuanteItens) {flutuanteItens.innerText = totalItens;}
+                if (flutuanteValor) {flutuanteValor.innerText = (precoTotalProdutos + taxaEntregaAtual).toFixed(2).replace('.', ',');}
             } else {
                 barraFlutuante.style.display = 'none';
             }
@@ -1009,7 +1009,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function popularSelectBairros() {
         const seletor = document.getElementById('bairro');
         const campoTexto = document.getElementById('bairro-texto');
-        if (!seletor) return;
+        if (!seletor) {return;}
 
         const anterior = seletor.value;
         const lista = bairrosOrdenados();
@@ -1019,10 +1019,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Sem bairros cadastrados: o cliente digita o bairro
         seletor.style.display = lista.length > 0 ? '' : 'none';
-        if (campoTexto) campoTexto.style.display = lista.length > 0 ? 'none' : '';
+        if (campoTexto) {campoTexto.style.display = lista.length > 0 ? 'none' : '';}
 
         seletor.value = (anterior && bairrosEntrega[anterior]) ? anterior : '';
-        if (!seletor.value) seletor.selectedIndex = 0;
+        if (!seletor.value) {seletor.selectedIndex = 0;}
 
         calcularFrete();
         atualizarCartaoEnderecoSalvo();
@@ -1036,7 +1036,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const nome = campoTexto ? campoTexto.value.trim() : '';
             return nome ? { id: '', nome } : null;
         }
-        if (!seletor || !seletor.value || !bairrosEntrega[seletor.value]) return null;
+        if (!seletor || !seletor.value || !bairrosEntrega[seletor.value]) {return null;}
         return { id: seletor.value, nome: bairrosEntrega[seletor.value].nome };
     }
 
@@ -1051,7 +1051,7 @@ document.addEventListener('DOMContentLoaded', () => {
         taxaEntregaAtual = (bairro || taxaUnicaAtiva) ? obterTaxaEntrega(bairro ? bairro.id : '') : 0;
 
         const mostrarCaixa = bairro || !configEntrega.cobrarTaxa || taxaUnicaAtiva;
-        if (divTaxa) divTaxa.style.display = mostrarCaixa ? 'block' : 'none';
+        if (divTaxa) {divTaxa.style.display = mostrarCaixa ? 'block' : 'none';}
 
         const sufixoBairro = bairro ? ` para o bairro ${esc(bairro.nome)}` : '';
         if (!configEntrega.cobrarTaxa || (bairro && taxaEntregaAtual === 0) || (taxaUnicaAtiva && taxaEntregaAtual === 0)) {
@@ -1059,9 +1059,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 textoTaxa.innerHTML = ''; // Clear first
                 const strong = el('strong', { text: '✅ Entrega Grátis' });
                 textoTaxa.appendChild(strong);
-                if (sufixoBairro) textoTaxa.appendChild(el('span', { text: sufixoBairro }));
+                if (sufixoBairro) {textoTaxa.appendChild(el('span', { text: sufixoBairro }));}
             }
-            if (valorFrete) valorFrete.innerText = 'Grátis';
+            if (valorFrete) {valorFrete.innerText = 'Grátis';}
         } else if (taxaEntregaAtual > 0) {
             const detalhe = bairro ? esc(bairro.nome) : 'taxa única';
             if (textoTaxa) {
@@ -1070,7 +1070,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 textoTaxa.appendChild(strong);
                 textoTaxa.appendChild(el('span', { text: ` (${detalhe})` }));
             }
-            if (valorFrete) valorFrete.innerText = formatarPreco(taxaEntregaAtual);
+            if (valorFrete) {valorFrete.innerText = formatarPreco(taxaEntregaAtual);}
         } else if (valorFrete) {
             valorFrete.innerText = 'R$ 0,00';
         }
@@ -1094,27 +1094,27 @@ document.addEventListener('DOMContentLoaded', () => {
         const campoTexto = document.getElementById('bairro-texto');
         const nomeBairro = cliente.bairroNome || cliente.bairro || '';
         if (bairrosOrdenados().length === 0) {
-            if (campoTexto) campoTexto.value = nomeBairro;
+            if (campoTexto) {campoTexto.value = nomeBairro;}
             return !!nomeBairro;
         }
         let id = cliente.bairroId && bairrosEntrega[cliente.bairroId] ? cliente.bairroId : '';
         if (!id && nomeBairro) {
             const achado = bairrosOrdenados().find(([, b]) => b.nome.toLowerCase() === String(nomeBairro).toLowerCase());
-            if (achado) id = achado[0];
+            if (achado) {id = achado[0];}
         }
         if (seletor) {
             seletor.value = id;
-            if (!id) seletor.selectedIndex = 0;
+            if (!id) {seletor.selectedIndex = 0;}
         }
         return !!id;
     }
 
     let clientePreenchido = false;
     function preencherDadosCliente() {
-        if (clientePreenchido) return;
+        if (clientePreenchido) {return;}
         clientePreenchido = true;
         const cliente = lerClienteSalvo();
-        if (!cliente) return;
+        if (!cliente) {return;}
 
         const campos = {
             'nome-cliente': cliente.nome,
@@ -1122,10 +1122,10 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         Object.entries(campos).forEach(([id, valor]) => {
             const el = document.getElementById(id);
-            if (el && !el.value && valor) el.value = valor;
+            if (el && !el.value && valor) {el.value = valor;}
         });
 
-        if (cliente.telefone) ultimoTelefoneBuscado = somenteDigitos(cliente.telefone);
+        if (cliente.telefone) {ultimoTelefoneBuscado = somenteDigitos(cliente.telefone);}
 
         if (temEnderecoCompleto(cliente)) {
             document.getElementById('endereco-cliente').value = cliente.endereco || '';
@@ -1142,15 +1142,15 @@ document.addEventListener('DOMContentLoaded', () => {
     let ultimoTelefoneBuscado = '';
     let timerBuscaCliente = null;
     async function buscarClientePorTelefone(telefoneDigitos) {
-        if (!firebaseDisponivel() || !telefoneValido(telefoneDigitos)) return;
+        if (!firebaseDisponivel() || !telefoneValido(telefoneDigitos)) {return;}
         ultimoTelefoneBuscado = telefoneDigitos;
         try {
             const snapshot = await firebase.database().ref(`clientes/${telefoneDigitos}`).once('value');
-            if (!snapshot.exists()) return;
+            if (!snapshot.exists()) {return;}
 
             // Garante que o cliente não mudou o telefone enquanto a busca ocorria
             const digitadoAgora = somenteDigitos(document.getElementById('telefone-cliente')?.value);
-            if (digitadoAgora !== telefoneDigitos) return;
+            if (digitadoAgora !== telefoneDigitos) {return;}
 
             const dados = snapshot.val() || {};
             const campoNome = document.getElementById('nome-cliente');
@@ -1158,10 +1158,10 @@ document.addEventListener('DOMContentLoaded', () => {
             const campoNumero = document.getElementById('numero-casa');
             const campoReferencia = document.getElementById('ponto-referencia');
 
-            if (campoNome && dados.nome) campoNome.value = dados.nome;
-            if (campoEndereco && dados.endereco !== undefined) campoEndereco.value = dados.endereco || '';
-            if (campoNumero && dados.numero !== undefined) campoNumero.value = dados.numero || '';
-            if (campoReferencia && dados.referencia !== undefined) campoReferencia.value = dados.referencia || '';
+            if (campoNome && dados.nome) {campoNome.value = dados.nome;}
+            if (campoEndereco && dados.endereco !== undefined) {campoEndereco.value = dados.endereco || '';}
+            if (campoNumero && dados.numero !== undefined) {campoNumero.value = dados.numero || '';}
+            if (campoReferencia && dados.referencia !== undefined) {campoReferencia.value = dados.referencia || '';}
 
             selecionarBairroSalvo(dados);
             calcularFrete();
@@ -1190,7 +1190,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function configurarBuscaClientePorTelefone() {
         const campoTelefone = document.getElementById('telefone-cliente');
-        if (!campoTelefone) return;
+        if (!campoTelefone) {return;}
 
         campoTelefone.addEventListener('input', () => {
             clearTimeout(timerBuscaCliente);
@@ -1199,7 +1199,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 ultimoTelefoneBuscado = '';
                 return;
             }
-            if (digitos === ultimoTelefoneBuscado) return;
+            if (digitos === ultimoTelefoneBuscado) {return;}
             timerBuscaCliente = setTimeout(() => {
                 buscarClientePorTelefone(digitos);
             }, 450);
@@ -1218,14 +1218,14 @@ document.addEventListener('DOMContentLoaded', () => {
     function mostrarModoEndereco(modo) {
         const cartao = document.getElementById('endereco-salvo-box');
         const campos = document.getElementById('campos-endereco-detalhe');
-        if (cartao) cartao.style.display = modo === 'cartao' ? 'flex' : 'none';
-        if (campos) campos.style.display = modo === 'cartao' ? 'none' : 'block';
-        if (modo === 'cartao') atualizarCartaoEnderecoSalvo();
+        if (cartao) {cartao.style.display = modo === 'cartao' ? 'flex' : 'none';}
+        if (campos) {campos.style.display = modo === 'cartao' ? 'none' : 'block';}
+        if (modo === 'cartao') {atualizarCartaoEnderecoSalvo();}
     }
 
     function atualizarCartaoEnderecoSalvo() {
         const cartao = document.getElementById('endereco-salvo-box');
-        if (!cartao || cartao.style.display === 'none') return;
+        if (!cartao || cartao.style.display === 'none') {return;}
         const bairro = bairroSelecionado();
         if (!bairro) {
             // O bairro salvo foi removido pelo dono: pede para o cliente escolher de novo
@@ -1247,7 +1247,7 @@ document.addEventListener('DOMContentLoaded', () => {
     window.usarOutroEndereco = () => {
         ['endereco-cliente', 'numero-casa', 'ponto-referencia', 'bairro-texto'].forEach(id => {
             const el = document.getElementById(id);
-            if (el) el.value = '';
+            if (el) {el.value = '';}
         });
         const seletor = document.getElementById('bairro');
         if (seletor) { seletor.value = ''; seletor.selectedIndex = 0; }
@@ -1273,14 +1273,14 @@ document.addEventListener('DOMContentLoaded', () => {
         gravarLocal(CHAVE_CLIENTE, cliente);
         ultimoTelefoneBuscado = cliente.telefone;
 
-        if (!firebaseDisponivel()) return;
+        if (!firebaseDisponivel()) {return;}
         const refCliente = firebase.database().ref(`clientes/${cliente.telefone}`);
         if (dados.tipo === 'retirada' && !temEnderecoCompleto(cliente)) {
             refCliente.update({
                 nome: cliente.nome || '',
                 telefone: cliente.telefone,
                 atualizadoEm: Date.now()
-            }).catch(err => { /* Silently handle error */ });
+            }).catch(_err => { /* Silently handle error */ });
             return;
         }
         refCliente.set({
@@ -1291,7 +1291,7 @@ document.addEventListener('DOMContentLoaded', () => {
             bairro: cliente.bairroNome || cliente.bairro || '',
             referencia: cliente.referencia || '',
             atualizadoEm: Date.now()
-        }).catch(err => { /* Silently handle error */ });
+        }).catch(_err => { /* Silently handle error */ });
     }
 
     function atualizarTotalGeral() {
@@ -1300,10 +1300,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const totalFinal = precoTotalProdutos + frete;
 
         const display = document.getElementById('preco-total');
-        if (display) display.innerText = totalFinal.toFixed(2).replace('.', ',');
+        if (display) {display.innerText = totalFinal.toFixed(2).replace('.', ',');}
 
         const flutuanteValor = document.getElementById('preco-total-flutuante');
-        if (flutuanteValor) flutuanteValor.innerText = totalFinal.toFixed(2).replace('.', ',');
+        if (flutuanteValor) {flutuanteValor.innerText = totalFinal.toFixed(2).replace('.', ',');}
         atualizarAvisoPedidoMinimo();
     }
 
@@ -1336,18 +1336,18 @@ document.addEventListener('DOMContentLoaded', () => {
         renderizarItensModalCarrinho();
         preencherDadosCliente();
         const modal = document.getElementById('modal-carrinho');
-        if (modal) modal.style.display = 'flex';
+        if (modal) {modal.style.display = 'flex';}
     };
 
     window.fecharModalCarrinho = () => {
         const modal = document.getElementById('modal-carrinho');
-        if (modal) modal.style.display = 'none';
+        if (modal) {modal.style.display = 'none';}
     };
 
     function renderizarItensModalCarrinho() {
         const container = document.getElementById('lista-itens-carrinho');
         const secaoCheckout = document.getElementById('secao-checkout-formulario');
-        if (!container) return;
+        if (!container) {return;}
 
         const chaves = Object.keys(carrinho);
         container.innerHTML = '';
@@ -1360,11 +1360,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     <p style="font-size: 0.88rem; margin-top: 4px;">Adicione batatas deliciosas, combos e bebidas para fazer seu pedido!</p>
                 </div>
             `;
-            if (secaoCheckout) secaoCheckout.style.display = 'none';
+            if (secaoCheckout) {secaoCheckout.style.display = 'none';}
             return;
         }
 
-        if (secaoCheckout) secaoCheckout.style.display = 'block';
+        if (secaoCheckout) {secaoCheckout.style.display = 'block';}
 
         chaves.forEach(chave => {
             const item = carrinho[chave];
@@ -1408,7 +1408,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     window.alterarQtdItemCarrinho = (chave, delta) => {
-        if (!carrinho[chave]) return;
+        if (!carrinho[chave]) {return;}
         const idProduto = carrinho[chave].idProduto;
         carrinho[chave].qtd += delta;
 
@@ -1429,18 +1429,18 @@ document.addEventListener('DOMContentLoaded', () => {
         const grupoEndereco = document.getElementById('grupo-campos-endereco');
         const linhaFrete = document.getElementById('linha-resumo-frete');
 
-        if (selectOculto) selectOculto.value = tipo;
+        if (selectOculto) {selectOculto.value = tipo;}
 
         if (tipo === 'entrega') {
             tabEntrega?.classList.add('ativo');
             tabRetirada?.classList.remove('ativo');
-            if (grupoEndereco) grupoEndereco.style.display = 'block';
-            if (linhaFrete) linhaFrete.style.display = 'flex';
+            if (grupoEndereco) {grupoEndereco.style.display = 'block';}
+            if (linhaFrete) {linhaFrete.style.display = 'flex';}
         } else {
             tabRetirada?.classList.add('ativo');
             tabEntrega?.classList.remove('ativo');
-            if (grupoEndereco) grupoEndereco.style.display = 'none';
-            if (linhaFrete) linhaFrete.style.display = 'none';
+            if (grupoEndereco) {grupoEndereco.style.display = 'none';}
+            if (linhaFrete) {linhaFrete.style.display = 'none';}
         }
 
         atualizarTotalGeral();
@@ -1456,10 +1456,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     window.selecionarPagamento = (forma, btnEl) => {
         document.querySelectorAll('.pagamento-card-btn').forEach(b => b.classList.remove('ativo'));
-        if (btnEl) btnEl.classList.add('ativo');
+        if (btnEl) {btnEl.classList.add('ativo');}
 
         const selectOculto = document.getElementById('pagamento');
-        if (selectOculto) selectOculto.value = forma;
+        if (selectOculto) {selectOculto.value = forma;}
 
         const trocoWrapper = document.getElementById('campo-troco-wrapper');
         if (trocoWrapper) {
@@ -1489,7 +1489,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         // Evita pedido duplicado com dois cliques seguidos
-        if (enviandoPedido) return;
+        if (enviandoPedido) {return;}
 
         const tipoPedido = document.getElementById('retirada ou entrega')?.value || 'entrega';
         const nome = document.getElementById('nome-cliente')?.value.trim();
@@ -1660,8 +1660,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         body: JSON.stringify({ pedidoId: idPedido }),
                         keepalive: true
                     }).catch(() => {});
-                } catch (e) {}
-            }).catch(err => {
+                } catch (_e) { /* ignore */ }
+            }).catch(_err => {
                 // Silently handle error
                 mostrarToast('Pedido enviado pelo WhatsApp, mas não foi possível registrar no sistema.', 'erro');
             });
@@ -1684,7 +1684,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function atualizarBotaoMeusPedidos() {
         const btn = document.getElementById('btn-meus-pedidos-topo');
-        if (btn) btn.style.display = lerMeusPedidos().length > 0 ? 'inline-flex' : 'none';
+        if (btn) {btn.style.display = lerMeusPedidos().length > 0 ? 'inline-flex' : 'none';}
     }
 
     // Escuta o status de cada pedido em tempo real enquanto a janela está aberta
@@ -1701,7 +1701,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const cliente = lerClienteSalvo();
         const ultimoPedido = lerMeusPedidos()[0];
         const telefone = (cliente && cliente.telefone) || (ultimoPedido && ultimoPedido.telefone) || '';
-        if (campoTel && !campoTel.value && telefone) campoTel.value = formatarTelefone(telefone);
+        if (campoTel && !campoTel.value && telefone) {campoTel.value = formatarTelefone(telefone);}
         renderizarMeusPedidos();
         document.getElementById('modal-meus-pedidos').style.display = 'flex';
     };
@@ -1736,7 +1736,7 @@ document.addEventListener('DOMContentLoaded', () => {
     window.renderizarMeusPedidos = () => {
         const container = document.getElementById('lista-meus-pedidos');
         const telefone = somenteDigitos(document.getElementById('meus-pedidos-telefone')?.value);
-        if (!container) return;
+        if (!container) {return;}
         pararOuvintesMeusPedidos();
 
         if (!telefoneValido(telefone)) {
@@ -1757,13 +1757,13 @@ document.addEventListener('DOMContentLoaded', () => {
             container.appendChild(criarCartaoMeuPedido(p));
         });
 
-        if (!firebaseDisponivel()) return;
+        if (!firebaseDisponivel()) {return;}
         pedidos.forEach(p => {
             const ref = firebase.database().ref(`pedidosStatus/${p.id}`);
             ouvintesMeusPedidos[p.id] = ref;
             ref.on('value', (snapshot) => {
                 const atual = snapshot.val();
-                if (!atual) return;
+                if (!atual) {return;}
                 const atualizado = { ...p, ...atual, id: p.id, telefone: p.telefone };
                 // Guarda o status mais recente no aparelho
                 const lista = lerMeusPedidos().map(item => item.id === p.id ? atualizado : item);
@@ -1773,7 +1773,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const novoCartao = criarCartaoMeuPedido(atualizado);
                     cartao.replaceWith(novoCartao);
                 }
-            }, (err) => { /* Silently handle error */ });
+            }, (_err) => { /* Silently handle error */ });
         });
     };
 
@@ -1781,7 +1781,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     window.rolarCarrossel = (idLista, direcao) => {
         const lista = document.getElementById(idLista);
-        if (!lista) return;
+        if (!lista) {return;}
         const cardWidth = 260; // Largura aproximada de um card + gap
         const offset = cardWidth * 1.5 * direcao;
         lista.scrollBy({ left: offset, behavior: 'smooth' });
@@ -1794,7 +1794,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const btnPrev = wrapper.querySelector('.btn-scroll-nav.prev');
             const btnNext = wrapper.querySelector('.btn-scroll-nav.next');
 
-            if (!lista || !btnPrev || !btnNext) return;
+            if (!lista || !btnPrev || !btnNext) {return;}
 
             const atualizarEstadoBotoes = () => {
                 const scrollLeft = lista.scrollLeft;
@@ -1829,7 +1829,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const match = !termoLimpo || nome.includes(termoLimpo) || desc.includes(termoLimpo);
 
             card.style.display = match ? 'flex' : 'none';
-            if (match) totalVisiveis++;
+            if (match) {totalVisiveis++;}
         });
 
         // Ocultar seções vazias
@@ -1838,7 +1838,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const cardsNaSecao = sec.querySelectorAll('.item-produto');
             let temVisivel = false;
             cardsNaSecao.forEach(c => {
-                if (c.style.display !== 'none') temVisivel = true;
+                if (c.style.display !== 'none') {temVisivel = true;}
             });
             sec.style.display = temVisivel ? 'block' : 'none';
         });
@@ -1850,7 +1850,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     window.limparBusca = () => {
         const input = document.getElementById('campo-busca');
-        if (input) input.value = '';
+        if (input) {input.value = '';}
         filtrarCardapio('');
     };
 
@@ -1862,7 +1862,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const sections = document.querySelectorAll('.secao-categoria');
         let currentSectionId = '';
         sections.forEach(section => {
-            if (section.style.display === 'none') return;
+            if (section.style.display === 'none') {return;}
             const sectionTop = section.offsetTop;
             if (window.scrollY >= sectionTop - 140) {
                 currentSectionId = section.getAttribute('id');
@@ -1899,7 +1899,7 @@ document.addEventListener('DOMContentLoaded', () => {
 window.lojaAbertaParaPedidos = true;
 
 function monitorarStatusLoja() {
-    if (typeof firebase === 'undefined') return;
+    if (typeof firebase === 'undefined') {return;}
     firebase.database().ref('configuracoes/statusLoja').on('value', (snapshot) => {
         const val = snapshot.val();
         const estaAberta = val !== false;
@@ -1976,19 +1976,19 @@ function aplicarIdentidadeVisual(identidade = {}) {
 
     const tituloCabecalho = document.querySelector('.main-header h1');
     const subtituloCabecalho = document.querySelector('.main-header .header-text p');
-    if (tituloCabecalho) tituloCabecalho.textContent = configuracao.tituloCabecalho;
-    if (subtituloCabecalho) subtituloCabecalho.textContent = configuracao.subtituloCabecalho;
+    if (tituloCabecalho) {tituloCabecalho.textContent = configuracao.tituloCabecalho;}
+    if (subtituloCabecalho) {subtituloCabecalho.textContent = configuracao.subtituloCabecalho;}
 
     document.querySelectorAll('.logo').forEach(logo => {
         logo.src = configuracao.logo;
     });
     const favicon = document.querySelector('link[rel="icon"]');
-    if (favicon) favicon.href = configuracao.logo;
+    if (favicon) {favicon.href = configuracao.logo;}
 }
 
 function monitorarIdentidadeVisual() {
     aplicarIdentidadeVisual();
-    if (typeof firebase === 'undefined') return;
+    if (typeof firebase === 'undefined') {return;}
     firebase.database().ref('configuracoes/visual').on('value', snapshot => {
         aplicarIdentidadeVisual(snapshot.val() || {});
     });
@@ -1997,12 +1997,12 @@ monitorarIdentidadeVisual();
 
 // Dados do restaurante definidos no painel: WhatsApp, nome, horário e mensagem final
 function monitorarDadosRestaurante() {
-    if (typeof firebase === 'undefined') return;
+    if (typeof firebase === 'undefined') {return;}
     firebase.database().ref('configuracoes/restaurante').on('value', (snapshot) => {
         const dados = snapshot.val() || {};
-        if (/^[0-9]{12,13}$/.test(dados.whatsapp || '')) NUMERO_WHATSAPP_LOJA = dados.whatsapp;
-        if (dados.nome) NOME_RESTAURANTE = dados.nome;
-        if (dados.mensagemWhatsapp) MENSAGEM_FINAL_PEDIDO = dados.mensagemWhatsapp;
+        if (/^[0-9]{12,13}$/.test(dados.whatsapp || '')) {NUMERO_WHATSAPP_LOJA = dados.whatsapp;}
+        if (dados.nome) {NOME_RESTAURANTE = dados.nome;}
+        if (dados.mensagemWhatsapp) {MENSAGEM_FINAL_PEDIDO = dados.mensagemWhatsapp;}
         const horario = document.getElementById('horario-funcionamento');
         if (horario) {
             horario.textContent = dados.horario ? `🕒 ${dados.horario}` : '';
@@ -2059,14 +2059,14 @@ function traduzirErroAuth(codigo) {
 
 function mostrarErroLogin(mensagem) {
     const caixa = document.getElementById('admin-login-erro');
-    if (!caixa) return;
+    if (!caixa) {return;}
     caixa.textContent = mensagem;
     caixa.style.display = mensagem ? 'block' : 'none';
 }
 
 window.abrirModalAdmin = function() {
     const modal = document.getElementById('modal-admin');
-    if (modal) modal.style.display = 'flex';
+    if (modal) {modal.style.display = 'flex';}
 };
 
 document.addEventListener('keydown', (event) => {
@@ -2103,19 +2103,19 @@ window.verificarSenha = async function () {
 };
 
 window.sairAdmin = function () {
-    if (firebaseDisponivel() && firebase.auth) firebase.auth().signOut();
+    if (firebaseDisponivel() && firebase.auth) {firebase.auth().signOut();}
 };
 
 function mostrarPainelAdmin(logado, email = '') {
     document.getElementById('admin-login').style.display = logado ? 'none' : 'block';
     document.getElementById('admin-controles').style.display = logado ? 'block' : 'none';
     const emailEl = document.getElementById('admin-email-logado');
-    if (emailEl) emailEl.textContent = email;
+    if (emailEl) {emailEl.textContent = email;}
 }
 
 // Acompanha o login: só libera o painel para contas cadastradas em /admins
 function iniciarAutenticacaoAdmin() {
-    if (!firebaseDisponivel() || !firebase.auth) return;
+    if (!firebaseDisponivel() || !firebase.auth) {return;}
     firebase.auth().onAuthStateChanged(async (usuario) => {
         if (!usuario) {
             adminAutorizado = false;
@@ -2158,11 +2158,11 @@ iniciarAutenticacaoAdmin();
 
 window.alternarTabAdmin = function (tabNome, btnEl) {
     document.querySelectorAll('.admin-tab-btn').forEach(b => b.classList.remove('ativo'));
-    if (btnEl) btnEl.classList.add('ativo');
+    if (btnEl) {btnEl.classList.add('ativo');}
 
     document.querySelectorAll('.tab-conteudo').forEach(c => c.style.display = 'none');
     const target = document.getElementById(`tab-conteudo-${tabNome}`);
-    if (target) target.style.display = 'block';
+    if (target) {target.style.display = 'block';}
 };
 
 window.alternarLoja = function (status) {
@@ -2177,7 +2177,7 @@ window.alternarLoja = function (status) {
 
 window.atualizarCodigoCor = function (idCampo, valor) {
     const codigo = document.getElementById(`codigo-${idCampo}`);
-    if (codigo) codigo.value = valor.toUpperCase();
+    if (codigo) {codigo.value = valor.toUpperCase();}
 };
 
 window.aplicarCodigoCor = function (idCampo, valor) {
@@ -2232,13 +2232,13 @@ function comprimirImagemCliente(file, maxLargura = 500, maxAltura = 500, qualida
 
 window.converterLogoParaBase64 = async function (input) {
     const file = input.files[0];
-    if (!file) return;
+    if (!file) {return;}
 
     try {
         const logo = await comprimirImagemCliente(file, 400, 400, 0.82);
         document.getElementById('logo-empresa-base64').value = logo;
         const preview = document.getElementById('preview-logo');
-        if (preview) preview.src = logo;
+        if (preview) {preview.src = logo;}
     } catch (err) {
         // Silently handle error
     }
@@ -2246,7 +2246,7 @@ window.converterLogoParaBase64 = async function (input) {
 
 window.converterFundoCabecalhoParaBase64 = async function (input) {
     const file = input.files[0];
-    if (!file) return;
+    if (!file) {return;}
 
     try {
         const imagem = await comprimirImagemCliente(file, 800, 400, 0.75);
@@ -2262,7 +2262,7 @@ window.converterFundoCabecalhoParaBase64 = async function (input) {
 };
 
 window.salvarIdentidadeVisual = function () {
-    if (typeof firebase === 'undefined') return;
+    if (typeof firebase === 'undefined') {return;}
 
     const identidade = {
         logo: document.getElementById('logo-empresa-base64').value || IDENTIDADE_VISUAL_PADRAO.logo,
@@ -2286,7 +2286,7 @@ window.salvarIdentidadeVisual = function () {
 };
 
 function carregarIdentidadeVisualAdmin() {
-    if (typeof firebase === 'undefined') return;
+    if (typeof firebase === 'undefined') {return;}
     firebase.database().ref('configuracoes/visual').once('value', snapshot => {
         const identidade = { ...IDENTIDADE_VISUAL_PADRAO, ...(snapshot.val() || {}) };
         document.getElementById('logo-empresa-base64').value = identidade.logo;
@@ -2319,7 +2319,7 @@ function carregarIdentidadeVisualAdmin() {
 }
 
 window.alternarDestaqueProduto = function (id, status) {
-    if (typeof firebase === 'undefined') return;
+    if (typeof firebase === 'undefined') {return;}
     firebase.database().ref(`produtos/${id}/destaque`).set(status).then(() => {
         carregarListaAdmin();
     }).catch(erroGravacao);
@@ -2354,7 +2354,7 @@ window.excluirAdicionalFirebase = function (id) {
 
 function carregarListaAdicionaisAdmin() {
     const container = document.getElementById('lista-adicionais-admin');
-    if (!container) return;
+    if (!container) {return;}
 
     firebase.database().ref('adicionais').once('value', (snapshot) => {
         const dados = snapshot.val();
@@ -2437,12 +2437,12 @@ window.salvarProdutoFirebase = function () {
 
 function carregarListaAdmin() {
     const listaAdmin = document.getElementById('lista-produtos-admin');
-    if (!listaAdmin) return;
+    if (!listaAdmin) {return;}
 
     firebase.database().ref('produtos').once('value', (snapshot) => {
         const dados = snapshot.val();
         listaAdmin.innerHTML = '';
-        if (!dados) return;
+        if (!dados) {return;}
 
         Object.keys(dados).forEach(id => {
             const p = dados[id];
@@ -2490,7 +2490,7 @@ window.preencherEdicao = function (id, nome, desc, foto, categoria, precoM, prec
     }
     atualizarCamposProdutoPorCategoria();
     const btnCancelar = document.getElementById('btn-cancelar-produto');
-    if (btnCancelar) btnCancelar.style.display = 'inline-flex';
+    if (btnCancelar) {btnCancelar.style.display = 'inline-flex';}
     document.getElementById('form-produto')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
 
@@ -2498,7 +2498,7 @@ window.preencherEdicao = function (id, nome, desc, foto, categoria, precoM, prec
 window.preencherEdicaoPorId = function (id) {
     firebase.database().ref(`produtos/${id}`).once('value', (snapshot) => {
         const p = snapshot.val();
-        if (!p) return;
+        if (!p) {return;}
         preencherEdicao(id, p.nome || '', p.descricao || '', p.foto || '', p.categoria || '', p.precoM, p.precoG, p.qtdSabores || 2);
     });
 };
@@ -2522,9 +2522,9 @@ function limparFormularioProduto() {
     document.getElementById('prod-preco-m').value = '';
     document.getElementById('prod-preco-g').value = '';
     const preview = document.getElementById('preview-foto');
-    if (preview) preview.style.display = 'none';
+    if (preview) {preview.style.display = 'none';}
     const btnCancelar = document.getElementById('btn-cancelar-produto');
-    if (btnCancelar) btnCancelar.style.display = 'none';
+    if (btnCancelar) {btnCancelar.style.display = 'none';}
     atualizarCamposProdutoPorCategoria();
 }
 window.limparFormularioProduto = limparFormularioProduto;
@@ -2536,7 +2536,7 @@ async function inicializarDadosPadraoSeNecessario() {
     try {
         const db = firebase.database();
         const iniciado = (await db.ref('configuracoes/inicializado').once('value')).val();
-        if (iniciado === true) return;
+        if (iniciado === true) {return;}
 
         const [catSnap, bairroSnap, entregaSnap] = await Promise.all([
             db.ref('categorias').once('value'),
@@ -2545,9 +2545,9 @@ async function inicializarDadosPadraoSeNecessario() {
         ]);
 
         const atualizacoes = { 'configuracoes/inicializado': true };
-        if (!catSnap.exists()) atualizacoes['categorias'] = CATEGORIAS_PADRAO;
-        if (!bairroSnap.exists()) atualizacoes['bairros'] = BAIRROS_PADRAO;
-        if (!entregaSnap.exists()) atualizacoes['configuracoes/entrega'] = CONFIG_ENTREGA_PADRAO;
+        if (!catSnap.exists()) {atualizacoes['categorias'] = CATEGORIAS_PADRAO;}
+        if (!bairroSnap.exists()) {atualizacoes['bairros'] = BAIRROS_PADRAO;}
+        if (!entregaSnap.exists()) {atualizacoes['configuracoes/entrega'] = CONFIG_ENTREGA_PADRAO;}
         await db.ref().update(atualizacoes);
     } catch (err) {
         // Silently handle error
@@ -2556,14 +2556,14 @@ async function inicializarDadosPadraoSeNecessario() {
 
 // Chamado pelo cardápio quando /categorias ou a entrega mudam no Firebase
 function aoAtualizarCategoriasAdmin() {
-    if (!adminAutorizado) return;
+    if (!adminAutorizado) {return;}
     renderizarCategoriasAdmin();
     atualizarSelectCategoriaProduto();
     carregarListaAdmin();
 }
 
 function aoAtualizarEntregaAdmin() {
-    if (!adminAutorizado) return;
+    if (!adminAutorizado) {return;}
     renderizarBairrosAdmin();
 }
 
@@ -2577,13 +2577,13 @@ function contarProdutosDaCategoria(categoriaId) {
 
 function atualizarSelectCategoriaProduto() {
     const seletor = document.getElementById('prod-categoria');
-    if (!seletor) return;
+    if (!seletor) {return;}
     const anterior = seletor.value;
     seletor.innerHTML = '<option value="" disabled>Escolha a categoria...</option>' + categoriasOrdenadas().map(([id, cat]) =>
         `<option value="${esc(id)}">${esc(`${cat.icone ? cat.icone + ' ' : ''}${cat.nome}`)} — ${esc(TIPOS_CATEGORIA[tipoDaCategoria(id)])}</option>`
     ).join('');
-    if (anterior && categoriasCardapio[anterior]) seletor.value = anterior;
-    else if (!document.getElementById('prod-id').value) seletor.selectedIndex = categoriasOrdenadas().length ? 1 : 0;
+    if (anterior && categoriasCardapio[anterior]) {seletor.value = anterior;}
+    else if (!document.getElementById('prod-id').value) {seletor.selectedIndex = categoriasOrdenadas().length ? 1 : 0;}
     atualizarCamposProdutoPorCategoria();
 }
 
@@ -2594,14 +2594,14 @@ window.atualizarCamposProdutoPorCategoria = function () {
     const campoSabores = document.getElementById('prod-qtd-sabores');
     const campoPrecoG = document.getElementById('prod-preco-g');
     const campoPrecoM = document.getElementById('prod-preco-m');
-    if (campoSabores) campoSabores.style.display = tipo === 'combos' ? '' : 'none';
-    if (campoPrecoG) campoPrecoG.style.display = tipo === 'batatas' ? '' : 'none';
-    if (campoPrecoM) campoPrecoM.placeholder = tipo === 'batatas' ? 'Preço M' : 'Preço';
+    if (campoSabores) {campoSabores.style.display = tipo === 'combos' ? '' : 'none';}
+    if (campoPrecoG) {campoPrecoG.style.display = tipo === 'batatas' ? '' : 'none';}
+    if (campoPrecoM) {campoPrecoM.placeholder = tipo === 'batatas' ? 'Preço M' : 'Preço';}
 };
 
 function renderizarCategoriasAdmin() {
     const container = document.getElementById('lista-categorias-admin');
-    if (!container) return;
+    if (!container) {return;}
     const lista = categoriasOrdenadas();
     if (lista.length === 0) {
         container.innerHTML = '<p class="admin-vazio">Nenhuma categoria cadastrada.</p>';
@@ -2635,7 +2635,7 @@ window.limparFormularioCategoria = function () {
 
 window.editarCategoria = function (id) {
     const cat = categoriasCardapio[id];
-    if (!cat) return;
+    if (!cat) {return;}
     document.getElementById('cat-id').value = id;
     document.getElementById('cat-icone').value = cat.icone || '';
     document.getElementById('cat-nome').value = cat.nome || '';
@@ -2682,7 +2682,7 @@ window.moverCategoria = function (id, direcao) {
     const ids = categoriasOrdenadas().map(([catId]) => catId);
     const posicao = ids.indexOf(id);
     const destino = posicao + direcao;
-    if (posicao < 0 || destino < 0 || destino >= ids.length) return;
+    if (posicao < 0 || destino < 0 || destino >= ids.length) {return;}
     [ids[posicao], ids[destino]] = [ids[destino], ids[posicao]];
 
     const atualizacoes = {};
@@ -2692,7 +2692,7 @@ window.moverCategoria = function (id, direcao) {
 
 window.excluirCategoria = function (id) {
     const cat = categoriasCardapio[id];
-    if (!cat) return;
+    if (!cat) {return;}
     if (categoriasOrdenadas().length <= 1) {
         alert('O cardápio precisa ter pelo menos uma categoria.');
         return;
@@ -2701,7 +2701,7 @@ window.excluirCategoria = function (id) {
     const mensagem = qtd > 0
         ? `A categoria "${cat.nome}" tem ${qtd} produto${qtd !== 1 ? 's' : ''}.\n\nSe você excluir, ${qtd !== 1 ? 'esses produtos ficam ocultos' : 'esse produto fica oculto'} no cardápio até você escolher outra categoria para ${qtd !== 1 ? 'eles' : 'ele'} (Produtos > Editar).\n\nDeseja excluir mesmo?`
         : `Deseja excluir a categoria "${cat.nome}"?`;
-    if (!confirm(mensagem)) return;
+    if (!confirm(mensagem)) {return;}
     firebase.database().ref(`categorias/${id}`).remove()
         .then(() => mostrarToast('Categoria excluída.'))
         .catch(erroGravacao);
@@ -2761,7 +2761,7 @@ window.salvarConfigEntrega = function () {
 function renderizarBairrosAdmin() {
     const container = document.getElementById('lista-bairros-admin');
     const dica = document.getElementById('entrega-dica-bairros');
-    if (!container) return;
+    if (!container) {return;}
 
     if (dica) {
         dica.textContent = !configEntrega.cobrarTaxa
@@ -2803,7 +2803,7 @@ window.limparFormularioBairro = function () {
 
 window.editarBairro = function (id) {
     const b = bairrosEntrega[id];
-    if (!b) return;
+    if (!b) {return;}
     document.getElementById('bairro-id-edicao').value = id;
     document.getElementById('bairro-nome-admin').value = b.nome || '';
     document.getElementById('bairro-taxa-admin').value = parseFloat(b.taxa) || 0;
@@ -2851,8 +2851,8 @@ window.salvarBairroFirebase = function () {
 
 window.excluirBairro = function (id) {
     const b = bairrosEntrega[id];
-    if (!b) return;
-    if (!confirm(`Remover o bairro "${b.nome}"?`)) return;
+    if (!b) {return;}
+    if (!confirm(`Remover o bairro "${b.nome}"?`)) {return;}
     firebase.database().ref(`bairros/${id}`).remove()
         .then(() => mostrarToast('Bairro removido.'))
         .catch(erroGravacao);
@@ -2873,15 +2873,15 @@ function assinarPedidosAdmin() {
         // Mais recente primeiro
         pedidosAdmin = lista.sort((a, b) => (b.criadoEm || 0) - (a.criadoEm || 0));
         renderizarPedidosAdmin();
-    }, (err) => {
+    }, (_err) => {
         // Silently handle error
         const container = document.getElementById('lista-pedidos-admin');
-        if (container) container.innerHTML = '<p class="admin-vazio">Não foi possível carregar os pedidos (verifique as regras do Firebase).</p>';
+        if (container) {container.innerHTML = '<p class="admin-vazio">Não foi possível carregar os pedidos (verifique as regras do Firebase).</p>';}
     });
 }
 
 function pararPedidosAdmin() {
-    if (refPedidosAdmin) refPedidosAdmin.off();
+    if (refPedidosAdmin) {refPedidosAdmin.off();}
     refPedidosAdmin = null;
     pedidosAdmin = [];
 }
@@ -2890,7 +2890,7 @@ window.renderizarPedidosAdmin = function () {
     const container = document.getElementById('lista-pedidos-admin');
     const filtro = document.getElementById('filtro-status-pedidos')?.value || 'ativos';
     const badge = document.getElementById('badge-pedidos-novos');
-    if (!container) return;
+    if (!container) {return;}
 
     const novos = pedidosAdmin.filter(p => p.status === 'Novo').length;
     if (badge) {
@@ -2899,8 +2899,8 @@ window.renderizarPedidosAdmin = function () {
     }
 
     const filtrados = pedidosAdmin.filter(p => {
-        if (filtro === 'todos') return true;
-        if (filtro === 'ativos') return STATUS_ATIVOS.includes(p.status);
+        if (filtro === 'todos') {return true;}
+        if (filtro === 'ativos') {return STATUS_ATIVOS.includes(p.status);}
         return p.status === filtro;
     });
 
@@ -2960,7 +2960,7 @@ window.renderizarPedidosAdmin = function () {
 
 // Atualiza o pedido completo e a cópia pública ao mesmo tempo
 window.alterarStatusPedido = function (id, status) {
-    if (!STATUS_PEDIDO.includes(status)) return;
+    if (!STATUS_PEDIDO.includes(status)) {return;}
     const agora = Date.now();
     firebase.database().ref().update({
         [`pedidos/${id}/status`]: status,

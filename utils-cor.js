@@ -4,13 +4,13 @@
  */
 
 export function hexParaRgb(hex) {
-  if (!hex || typeof hex !== 'string') return { r: 0, g: 0, b: 0 };
+  if (!hex || typeof hex !== 'string') {return { r: 0, g: 0, b: 0 };}
   let limpo = hex.replace('#', '').trim();
   if (limpo.length === 3) {
     limpo = limpo.split('').map(c => c + c).join('');
   }
   const num = parseInt(limpo, 16);
-  if (isNaN(num)) return { r: 0, g: 0, b: 0 };
+  if (isNaN(num)) {return { r: 0, g: 0, b: 0 };}
   return {
     r: (num >> 16) & 255,
     g: (num >> 8) & 255,

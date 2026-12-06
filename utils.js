@@ -4,11 +4,11 @@
 export function el(tag, props = {}, ...filhos) {
   const no = document.createElement(tag);
   for (const [chave, valor] of Object.entries(props)) {
-    if (valor === undefined || valor === null || valor === false) continue;
-    if (chave === 'text') no.textContent = valor;
-    else if (chave.startsWith('on')) no.addEventListener(chave.slice(2), valor);
-    else if (chave in no) no[chave] = valor;
-    else no.setAttribute(chave, valor);
+    if (valor === undefined || valor === null || valor === false) {continue;}
+    if (chave === 'text') {no.textContent = valor;}
+    else if (chave.startsWith('on')) {no.addEventListener(chave.slice(2), valor);}
+    else if (chave in no) {no[chave] = valor;}
+    else {no.setAttribute(chave, valor);}
   }
   no.append(...filhos.flat().filter(f => f !== null && f !== undefined && f !== false));
   return no;
@@ -30,7 +30,7 @@ export function gravarLocal(chave, valor) {
 let temporizadorToast = null;
 export function toast(mensagem, tipo = 'ok') {
   const caixa = document.getElementById('toast-aviso');
-  if (!caixa) return;
+  if (!caixa) {return;}
   caixa.textContent = mensagem;
   caixa.className = `toast-aviso visivel ${tipo === 'erro' ? 'erro' : ''}`;
   clearTimeout(temporizadorToast);

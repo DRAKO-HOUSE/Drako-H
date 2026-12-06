@@ -99,7 +99,7 @@ onAuthStateChanged(auth, async (usuario) => {
     iniciarPush();
     if (window.location.hash === '#pedidos') {
       const btnAbaPedidos = document.querySelector('.adm-abas [data-aba="pedidos"]');
-      if (btnAbaPedidos) btnAbaPedidos.click();
+      if (btnAbaPedidos) {btnAbaPedidos.click();}
     }
   } catch (erro) {
     await signOut(auth);
@@ -145,7 +145,7 @@ function assinar(caminho, aoReceber, opcoesQuery = {}) {
 }
 
 function iniciarPainel() {
-  if (estado.painelAtivo) return;
+  if (estado.painelAtivo) {return;}
   estado.painelAtivo = true;
   assinar('categorias', (v) => {
     estado.categorias = v || {};
@@ -187,7 +187,7 @@ function iniciarPainel() {
     renderClientes();
   }, () => toast('Não foi possível carregar clientes.', 'erro'));
   estado.cancelar.push(cancelarClientes);
-  assinar('configuracoes/entrega', (v) => { if (v) estado.entrega = v; renderEntrega(); });
+  assinar('configuracoes/entrega', (v) => { if (v) {estado.entrega = v;} renderEntrega(); });
   assinar('configuracoes/restaurante', (v) => { estado.restaurante = v || {}; renderConfig(); });
   assinar('configuracoes/statusLoja', (v) => { atualizarBotoesStatusLoja(v !== false); });
   assinarPedidos();
@@ -203,14 +203,14 @@ function pararPainel() {
   estado.clientes = {};
   estado.sabores = {};
   estado.saboresRecemCriados.clear();
-  if (impressora.impressoraConectada()) impressora.desconectarImpressora();
+  if (impressora.impressoraConectada()) {impressora.desconectarImpressora();}
 }
 
 // ---------- Abas ----------
 
 document.querySelector('.adm-abas').addEventListener('click', (e) => {
   const botao = e.target.closest('[data-aba]');
-  if (!botao) return;
+  if (!botao) {return;}
   document.querySelectorAll('.adm-abas [data-aba]').forEach(b => {
     b.classList.toggle('ativo', b === botao);
     b.setAttribute('aria-selected', String(b === botao));
@@ -242,7 +242,7 @@ async function assinarPedidos() {
   const consulta = query(ref(db, 'pedidos'), orderByChild('criadoEm'), limitToLast(200));
   try {
     const inicial = await get(consulta);
-    if (!estado.painelAtivo) return;
+    if (!estado.painelAtivo) {return;}
     inicial.forEach(f => estado.pedidos.set(f.key, { id: f.key, ...f.val() }));
     renderPedidos();
   } catch (erro) {
@@ -252,7 +252,7 @@ async function assinarPedidos() {
   // Pedidos que já existiam ao abrir a página não tocam som nem imprimem.
   const existentes = new Set(estado.pedidos.keys());
   estado.cancelar.push(onChildAdded(consulta, (f) => {
-    if (existentes.has(f.key)) return;
+    if (existentes.has(f.key)) {return;}
     const pedido = { id: f.key, ...f.val() };
     estado.pedidos.set(f.key, pedido);
     renderPedidos();
@@ -266,13 +266,13 @@ function aoChegarPedidoNovo(pedido) {
   tocarSom();
   toast(`Novo pedido #${pedido.codigo || ''}`);
   const pode = estado.prefs.auto && impressora.impressoraConectada() && pedido.status === 'Novo' && !estado.impressos.has(pedido.id);
-  if (!pode) return;
+  if (!pode) {return;}
   estado.impressos.add(pedido.id); // marca antes de imprimir para nunca duplicar
   impressora.imprimirPedido(pedido, opcoesCupom()).catch(() => toast(`Falha ao imprimir o pedido #${pedido.codigo}.`, 'erro'));
 }
 
 async function mudarStatus(pedido, status, botao) {
-  if (status === 'Cancelado' && !confirm(`Cancelar o pedido #${pedido.codigo}?`)) return;
+  if (status === 'Cancelado' && !confirm(`Cancelar o pedido #${pedido.codigo}?`)) {return;}
   const agora = Date.now();
   // Atualiza o pedido completo e a cópia pública (usada por "Meus pedidos") de uma só vez.
   await gravar(botao, () => update(ref(db), {
@@ -290,8 +290,8 @@ async function mudarStatus(pedido, status, botao) {
 async function imprimirManual(pedido, botao) {
   try {
     await comCarregamento(botao, async () => {
-      if (impressora.impressoraConectada()) await impressora.imprimirPedido(pedido, opcoesCupom());
-      else impressora.imprimirPeloNavegador(pedido, opcoesCupom());
+      if (impressora.impressoraConectada()) {await impressora.imprimirPedido(pedido, opcoesCupom());}
+      else {impressora.imprimirPeloNavegador(pedido, opcoesCupom());}
     });
   } catch { toast('Não foi possível imprimir. Reconecte na aba Impressora.', 'erro'); }
 }
@@ -337,10 +337,10 @@ const categoriasOrdenadas = () =>
 
 function formatarTelefone(digitos) {
   const d = somenteDigitos(digitos).slice(0, 13);
-  if (d.length <= 2) return d;
-  if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
-  if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
-  if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 3)} ${d.slice(3, 7)}-${d.slice(7)}`;
+  if (d.length <= 2) {return d;}
+  if (d.length <= 6) {return `(${d.slice(0, 2)}) ${d.slice(2)}`;}
+  if (d.length <= 10) {return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;}
+  if (d.length === 11) {return `(${d.slice(0, 2)}) ${d.slice(2, 3)} ${d.slice(3, 7)}-${d.slice(7)}`;}
   return d;
 }
 
@@ -354,7 +354,7 @@ function botaoAcao(texto, aoClicar, classe = '') {
 
 function renderDatalistBairrosClientes() {
   const datalist = $('lista-bairros-clientes');
-  if (!datalist) return;
+  if (!datalist) {return;}
   const nomes = Object.values(estado.bairros)
     .map(b => b?.nome)
     .filter(Boolean)
@@ -401,11 +401,11 @@ $('form-cliente')?.addEventListener('submit', async (e) => {
   const bairro = $('cli-bairro').value.trim();
   const referencia = $('cli-referencia').value.trim();
 
-  if (!nome) return toast('Informe o nome do cliente.', 'erro');
-  if (!/^\d{10,13}$/.test(telefone)) return toast('Informe um telefone válido com DDD (10 a 13 dígitos).', 'erro');
+  if (!nome) {return toast('Informe o nome do cliente.', 'erro');}
+  if (!/^\d{10,13}$/.test(telefone)) {return toast('Informe um telefone válido com DDD (10 a 13 dígitos).', 'erro');}
 
   if (telefoneOriginal && telefone !== telefoneOriginal && estado.clientes[telefone]) {
-    if (!confirm(`Já existe outro cadastro com o telefone ${formatarTelefone(telefone)}. Deseja substituir?`)) return;
+    if (!confirm(`Já existe outro cadastro com o telefone ${formatarTelefone(telefone)}. Deseja substituir?`)) {return;}
   }
 
   const dados = {
@@ -422,7 +422,7 @@ $('form-cliente')?.addEventListener('submit', async (e) => {
     ? update(ref(db), { [`clientes/${telefone}`]: dados, [`clientes/${telefoneOriginal}`]: null })
     : set(ref(db, `clientes/${telefone}`), dados);
 
-  if (await gravar(e.submitter, operacao, 'Cliente salvo!')) limparFormCliente();
+  if (await gravar(e.submitter, operacao, 'Cliente salvo!')) {limparFormCliente();}
 });
 
 function montarTextoEnderecoCliente(cliente) {
@@ -461,7 +461,7 @@ function cartaoCliente([telefoneChave, cliente]) {
 
 function renderClientes() {
   const container = $('lista-clientes');
-  if (!container) return;
+  if (!container) {return;}
 
   const buscaTexto = ($('busca-clientes')?.value || '').trim().toLowerCase();
   const buscaDigitos = somenteDigitos(buscaTexto);
@@ -472,7 +472,7 @@ function renderClientes() {
       || String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR'));
 
   const filtrados = todos.filter(([chave, c]) => {
-    if (!buscaTexto) return true;
+    if (!buscaTexto) {return true;}
     const nome = String(c.nome || '').toLowerCase();
     const tel = somenteDigitos(c.telefone || chave);
     const bateNome = nome.includes(buscaTexto);
@@ -499,11 +499,11 @@ function renderClientes() {
 function renderClientesPaginacao() {
   const pag = estado.clientesPaginacao;
   const container = $('lista-clientes');
-  if (!container || !pag.temMais) return;
+  if (!container || !pag.temMais) {return;}
 
   // Remove paginação anterior se existir
   const paginacaoExistente = container.querySelector('.adm-paginacao');
-  if (paginacaoExistente) paginacaoExistente.remove();
+  if (paginacaoExistente) {paginacaoExistente.remove();}
 
   const paginacaoDiv = el('div', { className: 'adm-paginacao', style: 'display: flex; justify-content: center; gap: 8px; margin-top: 16px; padding: 12px;' });
   
@@ -534,7 +534,7 @@ function renderClientesPaginacao() {
 }
 
 async function carregarPaginaClientes(pagina) {
-  if (pagina < 1) return;
+  if (pagina < 1) {return;}
   
   const pag = estado.clientesPaginacao;
   pag.paginaAtual = pagina;
@@ -603,7 +603,7 @@ function obterSaboresCadastrados() {
 // Renderiza as caixas de seleção de sabores permitidos para o combo.
 function renderSaboresComboCheckboxes(idsSelecionados = null) {
   const container = $('lista-sabores-combo');
-  if (!container) return;
+  if (!container) {return;}
 
   const selecionadosAtuais = idsSelecionados !== null
     ? new Set(idsSelecionados)
@@ -622,14 +622,14 @@ function renderSaboresComboCheckboxes(idsSelecionados = null) {
 
   container.replaceChildren(...sabores.map((sabor) => {
     const marcado = selecionadosAtuais.has(sabor.id);
-    if (marcado) estado.saboresRecemCriados.delete(sabor.id);
+    if (marcado) {estado.saboresRecemCriados.delete(sabor.id);}
     const rotulo = sabor.disponivel === false ? `${sabor.nome} (indisponível)` : sabor.nome;
     const caixa = el('input', { type: 'checkbox', name: 'sabor-combo', value: sabor.id, checked: marcado });
     const etiqueta = el('label', { className: `adm-check adm-sabor-check${sabor.disponivel === false ? ' adm-sabor-indisponivel' : ''}` },
       caixa,
       el('span', { text: rotulo }));
 
-    if (sabor.origem !== 'sabor') return etiqueta;
+    if (sabor.origem !== 'sabor') {return etiqueta;}
 
     const btnPausar = el('button', {
       type: 'button',
@@ -660,16 +660,16 @@ async function adicionarNovoSaborCombo() {
   const nome = campoNome?.value.trim() || '';
   const descricao = campoDesc?.value.trim() || '';
 
-  if (!nome) return toast('Digite o nome do novo sabor.', 'erro');
+  if (!nome) {return toast('Digite o nome do novo sabor.', 'erro');}
   const jaExiste = obterSaboresCadastrados().some(s => s.nome.trim().toLowerCase() === nome.toLowerCase());
-  if (jaExiste) return toast('Já existe um sabor cadastrado com esse nome.', 'erro');
+  if (jaExiste) {return toast('Já existe um sabor cadastrado com esse nome.', 'erro');}
 
   const id = push(ref(db, 'sabores')).key;
   estado.saboresRecemCriados.add(id);
   const ok = await gravar(botao, () => set(ref(db, `sabores/${id}`), { nome, descricao, disponivel: true }), 'Sabor adicionado!');
   if (ok) {
-    if (campoNome) campoNome.value = '';
-    if (campoDesc) campoDesc.value = '';
+    if (campoNome) {campoNome.value = '';}
+    if (campoDesc) {campoDesc.value = '';}
     campoNome?.focus();
   } else {
     estado.saboresRecemCriados.delete(id);
@@ -699,7 +699,7 @@ const storageSDK = { getStorage, ref: storageRef, uploadBytes, getDownloadURL };
 
 $('prod-foto').addEventListener('change', async (e) => {
   const arquivo = e.target.files[0];
-  if (!arquivo) return;
+  if (!arquivo) {return;}
   try {
     estado.fotoProduto = await uploadImagemStorage(arquivo, { pasta: 'produtos' }, storageSDK);
     $('prod-preview').src = estado.fotoProduto;
@@ -760,10 +760,10 @@ $('form-produto').addEventListener('submit', async (e) => {
   const categoria = $('prod-categoria').value;
   const precoM = parseFloat($('prod-preco-m').value);
   const precoG = parseFloat($('prod-preco-g').value);
-  if (!nome) return toast('Informe o nome do produto.', 'erro');
-  if (!categoria) return toast('Escolha uma categoria (crie uma na aba Categorias, se precisar).', 'erro');
-  if (!(precoM >= 0)) return toast('Informe um preço válido (zero ou maior).', 'erro');
-  if (!estado.fotoProduto) return toast('Escolha uma imagem para o produto.', 'erro');
+  if (!nome) {return toast('Informe o nome do produto.', 'erro');}
+  if (!categoria) {return toast('Escolha uma categoria (crie uma na aba Categorias, se precisar).', 'erro');}
+  if (!(precoM >= 0)) {return toast('Informe um preço válido (zero ou maior).', 'erro');}
+  if (!estado.fotoProduto) {return toast('Escolha uma imagem para o produto.', 'erro');}
 
   const tipoCategoria = estado.categorias[categoria]?.tipo || 'simples';
   const ehCombo = tipoCategoria === 'combos';
@@ -791,7 +791,7 @@ $('form-produto').addEventListener('submit', async (e) => {
     disponivel: $('prod-disponivel').checked,
     destaque: $('prod-destaque').checked
   };
-  if (await gravar(e.submitter, () => update(ref(db, `produtos/${id}`), dados), 'Produto salvo!')) limparFormProduto();
+  if (await gravar(e.submitter, () => update(ref(db, `produtos/${id}`), dados), 'Produto salvo!')) {limparFormProduto();}
 });
 
 function linhaProduto([id, p]) {
@@ -819,7 +819,7 @@ function abrirAba(nome) {
 
 function iniciarNovoCombo() {
   const categoriaCombo = categoriasOrdenadas().find(([, categoria]) => categoria.tipo === 'combos');
-  if (!categoriaCombo) return toast('Crie uma categoria do tipo “Combo com sabores” antes de cadastrar combos.', 'erro');
+  if (!categoriaCombo) {return toast('Crie uma categoria do tipo “Combo com sabores” antes de cadastrar combos.', 'erro');}
 
   abrirAba('produtos');
   limparFormProduto();
@@ -837,7 +837,7 @@ function editarCombo(id) {
 
 function renderCombos() {
   const container = $('lista-combos');
-  if (!container) return;
+  if (!container) {return;}
 
   const combos = Object.entries(estado.produtos)
     .filter(([, produto]) => produto && estado.categorias[produto.categoria]?.tipo === 'combos');
@@ -880,10 +880,10 @@ $('form-adicional').addEventListener('submit', async (e) => {
   e.preventDefault();
   const nome = $('add-nome').value.trim();
   const preco = parseFloat($('add-preco').value);
-  if (!nome) return toast('Informe o nome do adicional.', 'erro');
-  if (!(preco >= 0)) return toast('Informe um preço válido (zero ou maior).', 'erro');
+  if (!nome) {return toast('Informe o nome do adicional.', 'erro');}
+  if (!(preco >= 0)) {return toast('Informe um preço válido (zero ou maior).', 'erro');}
   const id = $('add-id').value || push(ref(db, 'adicionais')).key;
-  if (await gravar(e.submitter, () => set(ref(db, `adicionais/${id}`), { nome, preco }), 'Adicional salvo!')) limparFormAdicional();
+  if (await gravar(e.submitter, () => set(ref(db, `adicionais/${id}`), { nome, preco }), 'Adicional salvo!')) {limparFormAdicional();}
 });
 
 function renderAdicionais() {
@@ -914,20 +914,20 @@ $('btn-cancelar-categoria').addEventListener('click', limparFormCategoria);
 $('form-categoria').addEventListener('submit', async (e) => {
   e.preventDefault();
   const nome = $('cat-nome').value.trim();
-  if (!nome) return toast('Informe o nome da categoria.', 'erro');
+  if (!nome) {return toast('Informe o nome da categoria.', 'erro');}
   const idEdicao = $('cat-id').value;
   const id = idEdicao || push(ref(db, 'categorias')).key;
   const ordem = idEdicao ? (estado.categorias[id]?.ordem ?? 0)
     : Math.max(-1, ...Object.values(estado.categorias).map(c => c.ordem ?? 0)) + 1;
   const dados = { nome, titulo: $('cat-titulo').value.trim(), icone: $('cat-icone').value.trim(), tipo: $('cat-tipo').value, ordem };
-  if (await gravar(e.submitter, () => set(ref(db, `categorias/${id}`), dados), 'Categoria salva!')) limparFormCategoria();
+  if (await gravar(e.submitter, () => set(ref(db, `categorias/${id}`), dados), 'Categoria salva!')) {limparFormCategoria();}
 });
 
 // Reescreve a ordem de todas como 0,1,2... para nunca haver empate.
 async function moverCategoria(id, deslocamento, botao) {
   const ids = categoriasOrdenadas().map(([i]) => i);
   const de = ids.indexOf(id), para = de + deslocamento;
-  if (para < 0 || para >= ids.length) return;
+  if (para < 0 || para >= ids.length) {return;}
   ids.splice(para, 0, ids.splice(de, 1)[0]);
   const alteracoes = Object.fromEntries(ids.map((i, pos) => [`categorias/${i}/ordem`, pos]));
   await gravar(botao, () => update(ref(db), alteracoes), 'Ordem atualizada.');
@@ -938,12 +938,12 @@ function excluirCategoria(id, botao) {
   const aviso = quantos
     ? `A categoria "${estado.categorias[id].nome}" tem ${quantos} produto(s). Eles ficarão ocultos no cardápio. Excluir mesmo assim?`
     : `Excluir a categoria "${estado.categorias[id].nome}"?`;
-  if (confirm(aviso)) gravar(botao, () => remove(ref(db, `categorias/${id}`)), 'Categoria excluída.');
+  if (confirm(aviso)) {gravar(botao, () => remove(ref(db, `categorias/${id}`)), 'Categoria excluída.');}
 }
 
 function renderCategorias() {
   const lista = categoriasOrdenadas();
-  $('lista-categorias').replaceChildren(...(lista.length ? lista.map(([id, c], pos) => el('article', { className: 'adm-item' },
+  $('lista-categorias').replaceChildren(...(lista.length ? lista.map(([id, c], _pos) => el('article', { className: 'adm-item' },
     el('div', { className: 'adm-item-info' },
       el('strong', { text: `${c.icone || ''} ${c.nome}` }), el('small', { text: NOMES_TIPO[c.tipo] || c.tipo })),
     el('div', { className: 'adm-acoes' },
@@ -979,9 +979,9 @@ $('form-entrega').addEventListener('submit', async (e) => {
   const escolhido = document.querySelector('input[name="modo-taxa"]:checked')?.value;
   const taxaUnica = parseFloat($('taxa-unica').value) || 0;
   const pedidoMinimo = parseFloat($('pedido-minimo').value) || 0;
-  if (!escolhido) return toast('Escolha como a taxa será cobrada.', 'erro');
-  if (taxaUnica < 0) return toast('A taxa não pode ser negativa.', 'erro');
-  if (pedidoMinimo < 0) return toast('O pedido mínimo não pode ser negativo.', 'erro');
+  if (!escolhido) {return toast('Escolha como a taxa será cobrada.', 'erro');}
+  if (taxaUnica < 0) {return toast('A taxa não pode ser negativa.', 'erro');}
+  if (pedidoMinimo < 0) {return toast('O pedido mínimo não pode ser negativo.', 'erro');}
   // "Sem taxa" desliga a cobrança e preserva o modo anterior (as regras exigem o campo).
   const config = {
     cobrarTaxa: escolhido !== 'sem',
@@ -1004,10 +1004,10 @@ $('form-bairro').addEventListener('submit', async (e) => {
   e.preventDefault();
   const nome = $('bairro-nome').value.trim();
   const taxa = parseFloat($('bairro-taxa').value);
-  if (!nome) return toast('Informe o nome do bairro.', 'erro');
-  if (!(taxa >= 0)) return toast('Informe uma taxa válida (zero ou maior).', 'erro');
+  if (!nome) {return toast('Informe o nome do bairro.', 'erro');}
+  if (!(taxa >= 0)) {return toast('Informe uma taxa válida (zero ou maior).', 'erro');}
   const id = $('bairro-id').value || push(ref(db, 'bairros')).key;
-  if (await gravar(e.submitter, () => set(ref(db, `bairros/${id}`), { nome, taxa }), 'Bairro salvo!')) limparFormBairro();
+  if (await gravar(e.submitter, () => set(ref(db, `bairros/${id}`), { nome, taxa }), 'Bairro salvo!')) {limparFormBairro();}
 });
 
 function renderBairros() {
@@ -1031,7 +1031,7 @@ function renderBairros() {
 function renderConfig() {
   const r = estado.restaurante;
   // Não sobrescreve o que o dono está digitando no momento.
-  if (document.activeElement?.closest('#form-config')) return;
+  if (document.activeElement?.closest('#form-config')) {return;}
   $('cfg-nome').value = r.nome || '';
   $('cfg-whatsapp').value = r.whatsapp || '';
   $('cfg-horario').value = r.horario || '';
@@ -1041,7 +1041,7 @@ function renderConfig() {
 function atualizarBotoesStatusLoja(aberta) {
   const btnAberta = $('btn-loja-aberta');
   const btnFechada = $('btn-loja-fechada');
-  if (!btnAberta || !btnFechada) return;
+  if (!btnAberta || !btnFechada) {return;}
 
   btnAberta.classList.toggle('ativo', aberta);
   btnFechada.classList.toggle('ativo', !aberta);
@@ -1057,9 +1057,9 @@ $('form-config').addEventListener('submit', async (e) => {
   e.preventDefault();
   const nome = $('cfg-nome').value.trim();
   let whatsapp = somenteDigitos($('cfg-whatsapp').value);
-  if (whatsapp.length === 10 || whatsapp.length === 11) whatsapp = `55${whatsapp}`; // acrescenta o código do Brasil
-  if (!nome) return toast('Informe o nome do restaurante.', 'erro');
-  if (!/^\d{12,13}$/.test(whatsapp)) return toast('WhatsApp inválido. Informe o DDD e o número.', 'erro');
+  if (whatsapp.length === 10 || whatsapp.length === 11) {whatsapp = `55${whatsapp}`;} // acrescenta o código do Brasil
+  if (!nome) {return toast('Informe o nome do restaurante.', 'erro');}
+  if (!/^\d{12,13}$/.test(whatsapp)) {return toast('WhatsApp inválido. Informe o DDD e o número.', 'erro');}
   const dados = { nome, whatsapp, horario: $('cfg-horario').value.trim(), mensagemWhatsapp: $('cfg-mensagem').value.trim() };
   if (await gravar(e.submitter, () => set(ref(db, 'configuracoes/restaurante'), dados), 'Configurações salvas!')) {
     $('cfg-whatsapp').value = whatsapp;
@@ -1105,7 +1105,7 @@ $('largura-papel').addEventListener('change', (e) => { estado.prefs.colunas = Nu
 $('impressao-auto').addEventListener('change', (e) => {
   estado.prefs.auto = e.target.checked;
   salvarPrefs();
-  if (e.target.checked && !impressora.impressoraConectada()) toast('Conecte a impressora para a impressão automática funcionar.', 'erro');
+  if (e.target.checked && !impressora.impressoraConectada()) {toast('Conecte a impressora para a impressão automática funcionar.', 'erro');}
 });
 $('btn-teste').addEventListener('click', async (e) => {
   try { await comCarregamento(e.currentTarget, () => impressora.imprimirTeste(opcoesCupom())); toast('Teste enviado!'); }

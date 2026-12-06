@@ -27,9 +27,6 @@ export function inicializarAbaAparencia() {
   const $ = (id) => document.getElementById(id);
   const containerPreview = $('mockup-preview-conteudo');
 
-  // Storage SDK para upload compartilhado
-  const storageSDK = { getStorage, ref: storageRef, uploadBytes, getDownloadURL };
-
   // ---------- Notificação de alterações não salvas ao trocar de aba ou sair ----------
   window.addEventListener('beforeunload', (e) => {
     if (temAlteracoesNaoSalvas) {
@@ -41,7 +38,7 @@ export function inicializarAbaAparencia() {
   // ---------- Renderização dos Cartões de Paletas Prontas ----------
   function renderizarPaletas() {
     const grade = $('grade-paletas');
-    if (!grade) return;
+    if (!grade) {return;}
     grade.innerHTML = '';
 
     PALETAS_PREDEFINIDAS.forEach(p => {
@@ -82,17 +79,17 @@ export function inicializarAbaAparencia() {
     const c = configEditando.cores;
 
     // Inputs de Cor e Texto HEX
-    if ($('cor-primaria-pick')) $('cor-primaria-pick').value = c.primaria;
-    if ($('cor-primaria-hex')) $('cor-primaria-hex').value = c.primaria.toUpperCase();
+    if ($('cor-primaria-pick')) {$('cor-primaria-pick').value = c.primaria;}
+    if ($('cor-primaria-hex')) {$('cor-primaria-hex').value = c.primaria.toUpperCase();}
 
-    if ($('cor-secundaria-pick')) $('cor-secundaria-pick').value = c.secundaria;
-    if ($('cor-secundaria-hex')) $('cor-secundaria-hex').value = c.secundaria.toUpperCase();
+    if ($('cor-secundaria-pick')) {$('cor-secundaria-pick').value = c.secundaria;}
+    if ($('cor-secundaria-hex')) {$('cor-secundaria-hex').value = c.secundaria.toUpperCase();}
 
-    if ($('cor-destaque-pick')) $('cor-destaque-pick').value = c.destaque;
-    if ($('cor-destaque-hex')) $('cor-destaque-hex').value = c.destaque.toUpperCase();
+    if ($('cor-destaque-pick')) {$('cor-destaque-pick').value = c.destaque;}
+    if ($('cor-destaque-hex')) {$('cor-destaque-hex').value = c.destaque.toUpperCase();}
 
-    if ($('cor-fundo-pick')) $('cor-fundo-pick').value = c.fundo;
-    if ($('cor-fundo-hex')) $('cor-fundo-hex').value = c.fundo.toUpperCase();
+    if ($('cor-fundo-pick')) {$('cor-fundo-pick').value = c.fundo;}
+    if ($('cor-fundo-hex')) {$('cor-fundo-hex').value = c.fundo.toUpperCase();}
 
     // Verificação de Contraste WCAG
     const avisoContraste = $('aviso-contraste-wcag');
@@ -114,8 +111,8 @@ export function inicializarAbaAparencia() {
     });
 
     // Logo
-    if ($('slider-largura-logo')) $('slider-largura-logo').value = configEditando.logo.largura || 84;
-    if ($('valor-largura-logo')) $('valor-largura-logo').textContent = `${configEditando.logo.largura || 84}px`;
+    if ($('slider-largura-logo')) {$('slider-largura-logo').value = configEditando.logo.largura || 84;}
+    if ($('valor-largura-logo')) {$('valor-largura-logo').textContent = `${configEditando.logo.largura || 84}px`;}
     if ($('preview-logo-admin')) {
       $('preview-logo-admin').src = configEditando.logo.src || './assets/logo.jpeg';
       $('preview-logo-admin').style.display = configEditando.logo.src ? 'block' : 'none';
@@ -127,13 +124,13 @@ export function inicializarAbaAparencia() {
       btn.classList.toggle('ativo', ativo);
       btn.setAttribute('aria-pressed', String(ativo));
     });
-    if ($('painel-cabecalho-cor')) $('painel-cabecalho-cor').hidden = configEditando.cabecalho.tipo !== 'cor';
-    if ($('painel-cabecalho-gradiente')) $('painel-cabecalho-gradiente').hidden = configEditando.cabecalho.tipo !== 'gradiente';
-    if ($('painel-cabecalho-imagem')) $('painel-cabecalho-imagem').hidden = configEditando.cabecalho.tipo !== 'imagem';
+    if ($('painel-cabecalho-cor')) {$('painel-cabecalho-cor').hidden = configEditando.cabecalho.tipo !== 'cor';}
+    if ($('painel-cabecalho-gradiente')) {$('painel-cabecalho-gradiente').hidden = configEditando.cabecalho.tipo !== 'gradiente';}
+    if ($('painel-cabecalho-imagem')) {$('painel-cabecalho-imagem').hidden = configEditando.cabecalho.tipo !== 'imagem';}
 
-    if ($('cab-cor-pick')) $('cab-cor-pick').value = configEditando.cabecalho.cor || c.secundaria;
-    if ($('cab-escurecimento-slider')) $('cab-escurecimento-slider').value = configEditando.cabecalho.escurecimento ?? 40;
-    if ($('valor-escurecimento')) $('valor-escurecimento').textContent = `${configEditando.cabecalho.escurecimento ?? 40}%`;
+    if ($('cab-cor-pick')) {$('cab-cor-pick').value = configEditando.cabecalho.cor || c.secundaria;}
+    if ($('cab-escurecimento-slider')) {$('cab-escurecimento-slider').value = configEditando.cabecalho.escurecimento ?? 40;}
+    if ($('valor-escurecimento')) {$('valor-escurecimento').textContent = `${configEditando.cabecalho.escurecimento ?? 40}%`;}
 
     renderizarPaletas();
     atualizarPreviewAoVivo();
@@ -143,8 +140,8 @@ export function inicializarAbaAparencia() {
     temAlteracoesNaoSalvas = true;
     const btnSalvar = $('btn-salvar-aparencia');
     const btnDescartar = $('btn-descartar-aparencia');
-    if (btnSalvar) btnSalvar.disabled = false;
-    if (btnDescartar) btnDescartar.disabled = false;
+    if (btnSalvar) {btnSalvar.disabled = false;}
+    if (btnDescartar) {btnDescartar.disabled = false;}
     atualizarPreviewAoVivo();
   }
 
@@ -152,13 +149,13 @@ export function inicializarAbaAparencia() {
     temAlteracoesNaoSalvas = false;
     const btnSalvar = $('btn-salvar-aparencia');
     const btnDescartar = $('btn-descartar-aparencia');
-    if (btnSalvar) btnSalvar.disabled = true;
-    if (btnDescartar) btnDescartar.disabled = true;
+    if (btnSalvar) {btnSalvar.disabled = true;}
+    if (btnDescartar) {btnDescartar.disabled = true;}
   }
 
   // ---------- Atualização do Mockup Mobile (Preview ao Vivo) ----------
   function atualizarPreviewAoVivo() {
-    if (!containerPreview) return;
+    if (!containerPreview) {return;}
     aplicarTokensAparencia(configEditando, containerPreview);
 
     // Ajusta o fundo e logo no mockup
@@ -209,7 +206,7 @@ export function inicializarAbaAparencia() {
   function ligarParPickerHex(idPick, idHex, chaveCor) {
     const pick = $(idPick);
     const hex = $(idHex);
-    if (!pick || !hex) return;
+    if (!pick || !hex) {return;}
 
     pick.addEventListener('input', (e) => {
       const cor = e.target.value.toLowerCase();
@@ -222,7 +219,7 @@ export function inicializarAbaAparencia() {
 
     hex.addEventListener('change', (e) => {
       let val = e.target.value.trim();
-      if (!val.startsWith('#')) val = `#${val}`;
+      if (!val.startsWith('#')) {val = `#${val}`;}
       if (/^#[0-9A-Fa-f]{6}$/.test(val)) {
         pick.value = val;
         configEditando.cores[chaveCor] = val.toLowerCase();
@@ -261,10 +258,10 @@ export function inicializarAbaAparencia() {
     dropzoneLogo.addEventListener('drop', async (e) => {
       e.preventDefault();
       dropzoneLogo.classList.remove('dragover');
-      if (e.dataTransfer.files?.[0]) processarArquivoLogo(e.dataTransfer.files[0]);
+      if (e.dataTransfer.files?.[0]) {processarArquivoLogo(e.dataTransfer.files[0]);}
     });
     inputLogo.addEventListener('change', (e) => {
-      if (e.target.files?.[0]) processarArquivoLogo(e.target.files[0]);
+      if (e.target.files?.[0]) {processarArquivoLogo(e.target.files[0]);}
     });
   }
 
@@ -296,7 +293,7 @@ export function inicializarAbaAparencia() {
   $('slider-largura-logo')?.addEventListener('input', (e) => {
     const val = parseInt(e.target.value, 10);
     configEditando.logo.largura = val;
-    if ($('valor-largura-logo')) $('valor-largura-logo').textContent = `${val}px`;
+    if ($('valor-largura-logo')) {$('valor-largura-logo').textContent = `${val}px`;}
     marcarAlterado();
     atualizarPreviewAoVivo();
   });
@@ -326,7 +323,7 @@ export function inicializarAbaAparencia() {
 
   $('input-cab-imagem')?.addEventListener('change', async (e) => {
     const arq = e.target.files?.[0];
-    if (!arq) return;
+    if (!arq) {return;}
     try {
       const downloadURL = await uploadImagemStorage(arq, {
         larguraMax: 800,
@@ -346,7 +343,7 @@ export function inicializarAbaAparencia() {
   $('cab-escurecimento-slider')?.addEventListener('input', (e) => {
     const val = parseInt(e.target.value, 10);
     configEditando.cabecalho.escurecimento = val;
-    if ($('valor-escurecimento')) $('valor-escurecimento').textContent = `${val}%`;
+    if ($('valor-escurecimento')) {$('valor-escurecimento').textContent = `${val}%`;}
     marcarAlterado();
     atualizarPreviewAoVivo();
   });
@@ -404,7 +401,7 @@ export function inicializarAbaAparencia() {
   // ---------- Histórico de Versões e Reversão ----------
   function renderizarHistorico(lista) {
     const container = $('lista-historico-aparencia');
-    if (!container) return;
+    if (!container) {return;}
     container.innerHTML = '';
 
     if (!lista || lista.length === 0) {

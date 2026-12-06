@@ -6,7 +6,7 @@
  * Sanitiza código SVG removendo tags <script>, atributos onload/onerror/onclick e links maliciosos.
  */
 export function sanitizarSvg(codigoSvg) {
-  if (typeof codigoSvg !== 'string') return '';
+  if (typeof codigoSvg !== 'string') {return '';}
   const parser = new DOMParser();
   const doc = parser.parseFromString(codigoSvg, 'image/svg+xml');
   const parserError = doc.querySelector('parsererror');
@@ -175,7 +175,7 @@ export async function uploadImagemStorage(arquivo, opcoes = {}, storageSDK = nul
  * @returns {string} String sanitizada segura para Firebase
  */
 export function sanitizarChaveFirebase(chave) {
-  if (typeof chave !== 'string') return '';
+  if (typeof chave !== 'string') {return '';}
   // Substitui caracteres proibidos por underscore
   return chave.replace(/[.$#[\]/]/g, '_');
 }
@@ -187,7 +187,7 @@ export function sanitizarChaveFirebase(chave) {
  * @returns {string} Token sanitizado seguro para Firebase
  */
 export function sanitizarTokenFirebase(token) {
-  if (typeof token !== 'string') return '';
+  if (typeof token !== 'string') {return '';}
   // Primeiro encodeURIComponent para segurança geral, depois sanitiza chars Firebase
   return encodeURIComponent(token).replace(/[.$#[\]/]/g, '_');
 }
