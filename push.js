@@ -21,7 +21,7 @@ export const VAPID_KEY = (typeof import.meta !== 'undefined' && import.meta.env?
 if (VAPID_KEY === VAPID_KEY_PLACEHOLDER && typeof window !== 'undefined') {
   const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
   if (!isLocalhost) {
-    console.warn('[PUSH] VAPID_KEY está usando placeholder! Configure a variável de ambiente na Vercel.');
+    // Silently warn in production - could use toast if needed
   }
 }
 
@@ -94,7 +94,7 @@ async function obterTokenFCM() {
 async function salvarTokenNoBanco(token) {
   const usuario = auth.currentUser;
   if (!usuario) {
-    console.warn('[PUSH] Usuário não está autenticado. Não foi possível salvar token.');
+    // Silently handle unauthenticated user
     return;
   }
 
@@ -161,7 +161,7 @@ export async function ativarNotificacoes() {
 
   if (VAPID_KEY === 'SUA_CHAVE_PUBLICA_VAPID_AQUI') {
     toast('Configuração pendente: chave VAPID_KEY precisa ser configurada em push.js.');
-    console.error('[PUSH] Configure a VAPID_KEY em push.js.');
+    // Silently handle missing VAPID_KEY
     return;
   }
 
@@ -190,7 +190,7 @@ export async function ativarNotificacoes() {
     ouvirMensagensPrimeiroPlano();
     toast('✅ Notificações ativadas com sucesso neste aparelho!');
   } catch (erro) {
-    console.error('[PUSH_ERRO_ATIVACAO]', erro);
+    // Silently handle activation error
     if (!navigator.onLine) {
       toast('Falha de rede. Verifique sua conexão à internet.');
     } else {
@@ -229,7 +229,7 @@ export async function iniciarPush() {
         ouvirMensagensPrimeiroPlano();
       }
     } catch (e) {
-      console.warn('[PUSH] Falha silenciosa ao sincronizar token:', e.message);
+      // Silently handle token sync error
     }
   } else if (Notification.permission === 'denied') {
     atualizarBotao('bloqueada');

@@ -90,7 +90,7 @@ function gravarLocal(chave, valor) {
     try {
         localStorage.setItem(chave, JSON.stringify(valor));
     } catch (e) {
-        console.warn('Não foi possível salvar no navegador:', e);
+        // Silently ignore localStorage errors (private mode, quota exceeded)
     }
 }
 
@@ -250,7 +250,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 return true;
             }
         } catch (e) {
-            console.warn('Não foi possível ler cache local:', e);
+            // Silently ignore cache read errors
         }
         return false;
     }
@@ -259,7 +259,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             localStorage.setItem(chave, JSON.stringify(dados));
         } catch (e) {
-            console.warn('Erro ao salvar no cache local:', e);
+            // Silently ignore cache write errors
         }
     }
 
@@ -436,7 +436,7 @@ document.addEventListener('DOMContentLoaded', () => {
             listaAdicionais = snapshot.val() || {};
             salvarCacheLocal(CACHE_KEY_ADICIONAIS, listaAdicionais);
         }, (error) => {
-            console.error('Erro ao escutar adicionais:', error);
+            // Silently handle error
         });
     }
 
@@ -448,7 +448,7 @@ document.addEventListener('DOMContentLoaded', () => {
             );
             salvarCacheLocal(CACHE_KEY_SABORES, listaSabores);
         }, (error) => {
-            console.error('Erro ao escutar sabores:', error);
+            // Silently handle error
         });
     }
 
@@ -461,7 +461,7 @@ document.addEventListener('DOMContentLoaded', () => {
             renderizarListasCardapio(dadosProdutos);
             if (typeof aoAtualizarCategoriasAdmin === 'function') aoAtualizarCategoriasAdmin();
         }, (error) => {
-            console.error('Erro ao carregar produtos:', error);
+            // Silently handle error
             if (!dadosProdutos || Object.keys(dadosProdutos).length === 0) {
                 exibirEstadoVazioCardapio();
             }
@@ -478,7 +478,7 @@ document.addEventListener('DOMContentLoaded', () => {
             gravarLocal(CACHE_KEY_CATEGORIAS, categoriasCardapio);
             renderizarListasCardapio(dadosProdutos);
             if (typeof aoAtualizarCategoriasAdmin === 'function') aoAtualizarCategoriasAdmin();
-        }, (error) => console.error('Erro ao carregar categorias:', error));
+        }, (error) => { /* Silently handle error */ });
     }
 
     function aplicarDadosEntrega() {
@@ -494,13 +494,13 @@ document.addEventListener('DOMContentLoaded', () => {
             configEntregaBruta = snapshot.val();
             gravarLocal(CACHE_KEY_ENTREGA, configEntregaBruta);
             aplicarDadosEntrega();
-        }, (error) => console.error('Erro ao carregar configuração de entrega:', error));
+        }, (error) => { /* Silently handle error */ });
 
         firebase.database().ref('bairros').on('value', (snapshot) => {
             bairrosBrutos = snapshot.val();
             gravarLocal(CACHE_KEY_BAIRROS, bairrosBrutos);
             aplicarDadosEntrega();
-        }, (error) => console.error('Erro ao carregar bairros:', error));
+        }, (error) => { /* Silently handle error */ });
     }
 
     // --- Criação do Card de Produto ---
@@ -1150,7 +1150,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             mostrarToast('✅ Cadastro encontrado! Confira seus dados.');
         } catch (err) {
-            console.warn('Não foi possível buscar o cadastro pelo telefone:', err);
+            // Silently handle error
         }
     }
 
@@ -1246,7 +1246,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 nome: cliente.nome || '',
                 telefone: cliente.telefone,
                 atualizadoEm: Date.now()
-            }).catch(err => console.warn('Cadastro do cliente não foi salvo no Firebase:', err));
+            }).catch(err => { /* Silently handle error */ });
             return;
         }
         refCliente.set({
@@ -1257,7 +1257,7 @@ document.addEventListener('DOMContentLoaded', () => {
             bairro: cliente.bairroNome || cliente.bairro || '',
             referencia: cliente.referencia || '',
             atualizadoEm: Date.now()
-        }).catch(err => console.warn('Cadastro do cliente não foi salvo no Firebase:', err));
+        }).catch(err => { /* Silently handle error */ });
     }
 
     function atualizarTotalGeral() {
@@ -1622,7 +1622,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     }).catch(() => {});
                 } catch (e) {}
             }).catch(err => {
-                console.error('Erro ao salvar pedido no Firebase:', err);
+                // Silently handle error
                 mostrarToast('Pedido enviado pelo WhatsApp, mas não foi possível registrar no sistema.', 'erro');
             });
         }
@@ -1717,7 +1717,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 gravarLocal(CHAVE_MEUS_PEDIDOS, lista);
                 const cartao = document.getElementById(`meu-pedido-${p.id}`);
                 if (cartao) cartao.outerHTML = htmlCartaoMeuPedido(atualizado);
-            }, (err) => console.warn('Não foi possível acompanhar o pedido', p.codigo, err));
+            }, (err) => { /* Silently handle error */ });
         });
     };
 
@@ -1971,7 +1971,7 @@ let pedidosAdmin = [];
 
 // Mensagem padrão quando uma gravação é recusada
 function erroGravacao(err) {
-    console.error('Erro ao gravar no Firebase:', err);
+    // Silently handle error
     const semPermissao = err && /permission|PERMISSION_DENIED/i.test(String(err.code || err.message || err));
     alert(semPermissao
         ? 'Sem permissão para salvar. Entre no painel com a conta de administrador.'
@@ -2073,7 +2073,7 @@ function iniciarAutenticacaoAdmin() {
             const snap = await firebase.database().ref(`admins/${usuario.uid}`).once('value');
             ehAdmin = snap.val() === true;
         } catch (err) {
-            console.warn('Não foi possível verificar o acesso de admin:', err);
+            // Silently handle error
         }
 
         if (!ehAdmin) {
@@ -2184,7 +2184,7 @@ window.converterLogoParaBase64 = async function (input) {
         const preview = document.getElementById('preview-logo');
         if (preview) preview.src = logo;
     } catch (err) {
-        console.error('Erro ao processar logo:', err);
+        // Silently handle error
     }
 };
 
@@ -2201,7 +2201,7 @@ window.converterFundoCabecalhoParaBase64 = async function (input) {
             preview.style.display = 'block';
         }
     } catch (err) {
-        console.error('Erro ao processar imagem de fundo:', err);
+        // Silently handle error
     }
 };
 
@@ -2333,7 +2333,7 @@ window.converterImagemParaBase64 = async function (input) {
                 preview.style.display = 'block';
             }
         } catch (err) {
-            console.error('Erro ao comprimir imagem do produto:', err);
+            // Silently handle error
             // Fallback para FileReader padrão caso dê algum erro
             const reader = new FileReader();
             reader.onload = function (e) {
@@ -2494,7 +2494,7 @@ async function inicializarDadosPadraoSeNecessario() {
         if (!entregaSnap.exists()) atualizacoes['configuracoes/entrega'] = CONFIG_ENTREGA_PADRAO;
         await db.ref().update(atualizacoes);
     } catch (err) {
-        console.warn('Não foi possível criar a configuração inicial:', err);
+        // Silently handle error
     }
 }
 
@@ -2818,7 +2818,7 @@ function assinarPedidosAdmin() {
         pedidosAdmin = lista.sort((a, b) => (b.criadoEm || 0) - (a.criadoEm || 0));
         renderizarPedidosAdmin();
     }, (err) => {
-        console.error('Erro ao carregar pedidos:', err);
+        // Silently handle error
         const container = document.getElementById('lista-pedidos-admin');
         if (container) container.innerHTML = '<p class="admin-vazio">Não foi possível carregar os pedidos (verifique as regras do Firebase).</p>';
     });
