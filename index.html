@@ -222,6 +222,27 @@
         </div>
     </div>
 
+    <!-- Modal de Escolha de Sabores do Produto (para batatas/simples com múltiplos sabores) -->
+    <div id="modal-produto-sabores" class="modal-overlay bottom-sheet">
+        <div class="modal-container">
+            <div class="modal-header">
+                <div>
+                    <h3 id="modal-produto-sabor-titulo">Escolha o Sabor</h3>
+                    <p id="modal-produto-sabor-descricao" style="font-size: 0.82rem; color: #666; margin-top: 2px;">Selecione o(s) sabor(es) desejado(s).</p>
+                </div>
+                <button class="modal-btn-fechar" onclick="fecharModalProdutoSabores()" aria-label="Fechar">✕</button>
+            </div>
+            <div class="modal-corpo" id="produto-sabores-opcoes">
+                <!-- Opções dinâmicas de sabores do produto -->
+            </div>
+            <div class="modal-rodape">
+                <button id="btn-confirmar-produto-sabor" class="btn-confirmar-adicao" style="width: 100%; justify-content: center;">
+                    Adicionar ao Pedido
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal / Drawer Completo de Carrinho e Checkout -->
     <div id="modal-carrinho" class="modal-overlay bottom-sheet">
         <div class="modal-container">

@@ -40,6 +40,41 @@
           "$indice": {
             ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80"
           }
+        },
+        "configSabores": {
+          ".validate": "newData.hasChildren(['obrigatorio', 'maxEscolhas'])",
+          "obrigatorio": {
+            ".validate": "newData.isBoolean()"
+          },
+          "maxEscolhas": {
+            ".validate": "newData.isNumber() && newData.val() >= 1"
+          },
+          "$outro": {
+            ".validate": false
+          }
+        },
+        "sabores": {
+          "$saborId": {
+            ".validate": "newData.hasChildren(['nome', 'acrescimo', 'ativo', 'ordem'])",
+            "nome": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80"
+            },
+            "acrescimo": {
+              ".validate": "newData.isNumber() && newData.val() >= 0"
+            },
+            "ativo": {
+              ".validate": "newData.isBoolean()"
+            },
+            "ordem": {
+              ".validate": "newData.isNumber() && newData.val() >= 0"
+            },
+            "$outro": {
+              ".validate": false
+            }
+          }
+        },
+        "$outro": {
+          ".validate": false
         }
       }
     },
@@ -331,6 +366,24 @@
             },
             "observacao": {
               ".validate": "newData.isString() && newData.val().length <= 300"
+            },
+            "sabores": {
+              ".validate": "newData.hasChildren()",
+              "$saborIdx": {
+                ".validate": "newData.hasChildren(['nome'])",
+                "nome": {
+                  ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80"
+                },
+                "acrescimo": {
+                  ".validate": "newData.isNumber() && newData.val() >= 0"
+                }
+              }
+            },
+            "acrescimoSabores": {
+              ".validate": "newData.isNumber() && newData.val() >= 0"
+            },
+            "tamanho": {
+              ".validate": "newData.isString() && newData.val().length <= 10"
             }
           }
         },

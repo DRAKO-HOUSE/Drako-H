@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Painel do Restaurante - DRAKO HOUSE</title>
+  <meta name="theme-color" content="#2e5902">
+  <link rel="manifest" href="/assets/manifest-admin-JYq8xuID.json">
+  <link rel="icon" href="/assets/logo-BHjJL3Hp.jpeg">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script type="module" crossorigin src="/assets/admin-Cv368wRO.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/style-BQIiZAhW.js">
+  <link rel="stylesheet" crossorigin href="/assets/style-BsPDCB9U.css">
+  <link rel="stylesheet" crossorigin href="/assets/admin-IlnN5OF6.css">
+</head>
+<body class="adm-body">
+
+  <!-- LOGIN -->
+  <main id="tela-login" class="adm-login" hidden>
+    <form id="form-login" class="adm-card" novalidate>
+      <img src="/assets/logo-BHjJL3Hp.jpeg" alt="Logo DRAKO HOUSE" class="adm-logo">
+      <h1>Acesso do Restaurante</h1>
+      <label for="login-email">E-mail</label>
+      <input type="email" id="login-email" class="form-input" autocomplete="username" required>
+      <label for="login-senha">Senha</label>
+      <input type="password" id="login-senha" class="form-input" autocomplete="current-password" required>
+      <p id="login-erro" class="adm-erro" role="alert" hidden></p>
+      <button type="submit" class="btn-confirmar-adicao adm-btn-cheio">Entrar</button>
+      <a href="index.html" class="adm-link">← Voltar ao cardápio</a>
+    </form>
+  </main>
+
+  <!-- PAINEL -->
+  <div id="tela-painel" hidden>
+    <header class="adm-topo">
+      <strong>🔒 Painel DRAKO HOUSE</strong>
+      <span class="adm-topo-email" id="email-logado"></span>
+      <button type="button" id="btnNotificacoes" class="btn-secundario adm-btn-peq">🔔 Ativar Notificações</button>
+      <a href="index.html" class="btn-secundario adm-btn-peq">Voltar ao cardápio</a>
+      <button type="button" id="btn-sair" class="btn-secundario adm-btn-peq">Sair</button>
+    </header>
+
+    <nav class="adm-abas" role="tablist" aria-label="Seções do painel">
+      <button type="button" role="tab" class="admin-tab-btn ativo" data-aba="pedidos">Pedidos <span id="badge-novos" class="adm-badge" hidden>0</span></button>
+      <button type="button" role="tab" class="admin-tab-btn" data-aba="clientes">Clientes</button>
+      <button type="button" role="tab" class="admin-tab-btn" data-aba="produtos">Produtos</button>
+      <button type="button" role="tab" class="admin-tab-btn" data-aba="combos">Combos</button>
+      <button type="button" role="tab" class="admin-tab-btn" data-aba="adicionais">Adicionais</button>
+      <button type="button" role="tab" class="admin-tab-btn" data-aba="categorias">Categorias</button>
+      <button type="button" role="tab" class="admin-tab-btn" data-aba="bairros">Bairros e taxas</button>
+      <button type="button" role="tab" class="admin-tab-btn" data-aba="aparencia">🎨 Aparência</button>
+      <button type="button" role="tab" class="admin-tab-btn" data-aba="config">Configurações</button>
+      <button type="button" role="tab" class="admin-tab-btn" data-aba="impressora">Impressora</button>
+    </nav>
+
+    <main class="adm-conteudo">
+      <!-- PEDIDOS -->
+      <section id="aba-pedidos" data-aba-conteudo>
+        <div id="lista-pedidos" class="adm-lista" aria-live="polite"><p class="adm-vazio">Carregando pedidos...</p></div>
+      </section>
+
+      <!-- CLIENTES -->
+      <section id="aba-clientes" data-aba-conteudo hidden>
+        <form id="form-cliente" class="adm-card adm-form" novalidate hidden>
+          <h2 id="titulo-cliente">Editar cliente</h2>
+          <input type="hidden" id="cli-telefone-original">
+          <div class="adm-linha">
+            <div>
+              <label for="cli-nome">Nome</label>
+              <input type="text" id="cli-nome" class="form-input" maxlength="120" required>
+            </div>
+            <div>
+              <label for="cli-telefone">Telefone (WhatsApp)</label>
+              <input type="tel" id="cli-telefone" class="form-input" inputmode="tel" maxlength="20" placeholder="(74) 9 9999-9999" required>
+            </div>
+          </div>
+          <label for="cli-endereco">Endereço (rua / avenida)</label>
+          <input type="text" id="cli-endereco" class="form-input" maxlength="200">
+          <div class="adm-linha">
+            <div>
+              <label for="cli-numero">Número</label>
+              <input type="text" id="cli-numero" class="form-input" maxlength="20">
+            </div>
+            <div>
+              <label for="cli-bairro">Bairro</label>
+              <input type="text" id="cli-bairro" class="form-input" maxlength="60" list="lista-bairros-clientes">
+              <datalist id="lista-bairros-clientes"></datalist>
+            </div>
+          </div>
+          <label for="cli-referencia">Ponto de referência</label>
+          <input type="text" id="cli-referencia" class="form-input" maxlength="200">
+          <div class="adm-acoes">
+            <button type="submit" class="btn-confirmar-adicao">Salvar cliente</button>
+            <button type="button" id="btn-cancelar-cliente" class="btn-secundario">Cancelar</button>
+          </div>
+        </form>
+
+        <div class="adm-card adm-clientes-barra">
+          <div class="adm-clientes-topo">
+            <div>
+              <h2 style="margin: 0;">Clientes cadastrados</h2>
+              <small id="contador-clientes" class="adm-dica">0 clientes</small>
+            </div>
+            <button type="button" id="btn-novo-cliente" class="btn-secundario adm-btn-peq">+ Novo cliente</button>
+          </div>
+          <input type="search" id="busca-clientes" class="form-input" placeholder="Buscar por nome ou telefone..." autocomplete="off">
+        </div>
+
+        <div id="lista-clientes" class="adm-lista" aria-live="polite">
+          <p class="adm-vazio">Carregando clientes...</p>
+        </div>
+      </section>
+
+      <!-- PRODUTOS -->
+      <section id="aba-produtos" data-aba-conteudo hidden>
+        <form id="form-produto" class="adm-card adm-form" novalidate>
+          <h2 id="titulo-produto">Novo produto</h2>
+          <input type="hidden" id="prod-id">
+          <label for="prod-nome">Nome</label>
+          <input type="text" id="prod-nome" class="form-input" maxlength="80" required>
+          <label for="prod-desc">Descrição</label>
+          <textarea id="prod-desc" class="form-input" rows="2" maxlength="300"></textarea>
+          <label for="prod-categoria">Categoria</label>
+          <select id="prod-categoria" class="form-select" required></select>
+          <div class="adm-linha">
+            <div><label for="prod-preco-m" id="rotulo-preco-m">Preço (R$)</label>
+              <input type="number" id="prod-preco-m" class="form-input" step="0.01" min="0" required></div>
+            <div id="grupo-preco-g"><label for="prod-preco-g">Preço G (R$)</label>
+              <input type="number" id="prod-preco-g" class="form-input" step="0.01" min="0"></div>
+            <div id="grupo-sabores">
+              <label for="prod-sabores">Quantidade de sabores que o cliente escolhe</label>
+              <select id="prod-sabores" class="form-select">
+                <option value="1">1 sabor</option>
+                <option value="2" selected>2 sabores</option>
+              </select>
+            </div>
+          </div>
+          <div id="grupo-sabores-combo" class="adm-sabores-combo" hidden>
+            <div class="adm-sabores-topo">
+              <label class="adm-sabores-titulo">Sabores disponíveis neste combo</label>
+              <div class="adm-sabores-botoes">
+                <button type="button" id="btn-marcar-todos-sabores" class="btn-secundario adm-btn-peq">Marcar todos</button>
+                <button type="button" id="btn-desmarcar-todos-sabores" class="btn-secundario adm-btn-peq">Desmarcar todos</button>
+              </div>
+            </div>
+            <p class="adm-dica">Marque os sabores permitidos ou adicione novos sabores para os combos abaixo.</p>
+            <div class="adm-novo-sabor">
+              <input type="text" id="novo-sabor-nome" class="form-input" maxlength="80" placeholder="Nome do novo sabor (ex: Frango com Catupiry)">
+              <input type="text" id="novo-sabor-desc" class="form-input" maxlength="300" placeholder="Descrição (opcional)">
+              <button type="button" id="btn-adicionar-sabor" class="btn-confirmar-adicao adm-btn-peq">+ Adicionar sabor</button>
+            </div>
+            <div id="lista-sabores-combo" class="adm-sabores-lista"></div>
+          </div>
+
+          <!-- SABORES DO PRODUTO (para produtos simples/batatas com múltiplos sabores) -->
+          <div id="grupo-sabores-produto" class="adm-sabores-produto" hidden>
+            <div class="adm-sabores-topo">
+              <label class="adm-sabores-titulo">Sabores do produto</label>
+            </div>
+            <div class="adm-sabores-config">
+              <div class="adm-linha">
+                <div>
+                  <label class="adm-check">
+                    <input type="checkbox" id="prod-sabor-obrigatorio">
+                    <span>Obrigatório escolher um sabor</span>
+                  </label>
+                </div>
+                <div>
+                  <label for="prod-sabor-max-escolhas">Máx. sabores por pedido</label>
+                  <select id="prod-sabor-max-escolhas" class="form-select">
+                    <option value="1" selected>1 sabor</option>
+                    <option value="2">2 sabores</option>
+                    <option value="3">3 sabores</option>
+                    <option value="4">4 sabores</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <p class="adm-dica">Adicione os sabores disponíveis para este produto. Cada sabor pode ter acréscimo de preço.</p>
+            <div class="adm-novo-sabor-produto">
+              <input type="text" id="novo-sabor-produto-nome" class="form-input" maxlength="80" placeholder="Nome do sabor (ex: Catupiry)">
+              <input type="number" id="novo-sabor-produto-acrescimo" class="form-input" step="0.01" min="0" placeholder="Acréscimo (R$)" value="0">
+              <label class="adm-check" style="margin-top: 8px;">
+                <input type="checkbox" id="novo-sabor-produto-ativo" checked>
+                <span>Disponível</span>
+              </label>
+              <button type="button" id="btn-adicionar-sabor-produto" class="btn-confirmar-adicao adm-btn-peq">+ Adicionar sabor</button>
+            </div>
+            <div id="lista-sabores-produto" class="adm-sabores-lista"></div>
+          </div>
+          <label for="prod-foto">Imagem</label>
+          <input type="file" id="prod-foto" accept="image/*" class="form-input">
+          <img id="prod-preview" class="adm-preview" alt="Prévia da imagem" hidden>
+          <label class="adm-check"><input type="checkbox" id="prod-disponivel" checked> Disponível no cardápio</label>
+          <label class="adm-check"><input type="checkbox" id="prod-destaque"> Mostrar em Destaques</label>
+          <div class="adm-acoes">
+            <button type="submit" class="btn-confirmar-adicao">Salvar produto</button>
+            <button type="button" id="btn-cancelar-produto" class="btn-secundario" hidden>Cancelar edição</button>
+          </div>
+        </form>
+        <div id="lista-produtos" class="adm-lista"></div>
+      </section>
+
+      <!-- COMBOS -->
+      <section id="aba-combos" data-aba-conteudo hidden>
+        <div class="adm-card">
+          <div class="adm-clientes-topo">
+            <div>
+              <h2 style="margin: 0;">Combos cadastrados</h2>
+              <p class="adm-dica">Configure o preço e os sabores permitidos de cada combo.</p>
+            </div>
+            <button type="button" id="btn-novo-combo" class="btn-confirmar-adicao adm-btn-peq">+ Novo combo</button>
+          </div>
+        </div>
+        <div id="lista-combos" class="adm-lista" aria-live="polite"></div>
+      </section>
+
+      <!-- ADICIONAIS -->
+      <section id="aba-adicionais" data-aba-conteudo hidden>
+        <form id="form-adicional" class="adm-card adm-form" novalidate>
+          <h2 id="titulo-adicional">Novo adicional</h2>
+          <input type="hidden" id="add-id">
+          <div class="adm-linha">
+            <div><label for="add-nome">Nome</label><input type="text" id="add-nome" class="form-input" maxlength="60" required></div>
+            <div><label for="add-preco">Preço (R$)</label><input type="number" id="add-preco" class="form-input" step="0.01" min="0" required></div>
+          </div>
+          <div class="adm-acoes">
+            <button type="submit" class="btn-confirmar-adicao">Salvar adicional</button>
+            <button type="button" id="btn-cancelar-adicional" class="btn-secundario" hidden>Cancelar edição</button>
+          </div>
+        </form>
+        <div id="lista-adicionais" class="adm-lista"></div>
+      </section>
+
+      <!-- CATEGORIAS -->
+      <section id="aba-categorias" data-aba-conteudo hidden>
+        <form id="form-categoria" class="adm-card adm-form" novalidate>
+          <h2 id="titulo-categoria">Nova categoria</h2>
+          <input type="hidden" id="cat-id">
+          <div class="adm-linha">
+            <div><label for="cat-nome">Nome (menu)</label><input type="text" id="cat-nome" class="form-input" maxlength="40" required></div>
+            <div><label for="cat-icone">Ícone (emoji)</label><input type="text" id="cat-icone" class="form-input" maxlength="8"></div>
+          </div>
+          <label for="cat-titulo">Título da seção (opcional)</label>
+          <input type="text" id="cat-titulo" class="form-input" maxlength="60">
+          <label for="cat-tipo">Como os produtos funcionam</label>
+          <select id="cat-tipo" class="form-select">
+            <option value="batatas">Tamanhos M/G + adicionais</option>
+            <option value="combos">Combo com sabores</option>
+            <option value="simples">Preço único</option>
+          </select>
+          <div class="adm-acoes">
+            <button type="submit" class="btn-confirmar-adicao">Salvar categoria</button>
+            <button type="button" id="btn-cancelar-categoria" class="btn-secundario" hidden>Cancelar edição</button>
+          </div>
+        </form>
+        <p class="adm-dica">Use ▲ ▼ para mudar a ordem em que as categorias aparecem no cardápio.</p>
+        <div id="lista-categorias" class="adm-lista"></div>
+      </section>
+
+      <!-- BAIRROS E TAXAS -->
+      <section id="aba-bairros" data-aba-conteudo hidden>
+        <form id="form-entrega" class="adm-card adm-form" novalidate>
+          <h2>Taxa de entrega</h2>
+          <label class="adm-check"><input type="radio" name="modo-taxa" value="bairro"> Taxa por bairro</label>
+          <label class="adm-check"><input type="radio" name="modo-taxa" value="unica"> Taxa única</label>
+          <label class="adm-check"><input type="radio" name="modo-taxa" value="sem"> Sem taxa de entrega</label>
+          <div id="grupo-taxa-unica">
+            <label for="taxa-unica">Valor da taxa única (R$)</label>
+            <input type="number" id="taxa-unica" class="form-input" step="0.01" min="0" value="0">
+          </div>
+          <label for="pedido-minimo">Valor mínimo para fazer pedido (R$)</label>
+          <input type="number" id="pedido-minimo" class="form-input" step="0.01" min="0" value="0" placeholder="Ex: 20,00">
+          <p class="adm-dica">Use R$ 0,00 para não exigir valor mínimo. O mínimo considera o valor dos itens, sem a taxa de entrega.</p>
+          <button type="submit" class="btn-confirmar-adicao">Salvar taxa de entrega</button>
+        </form>
+        <form id="form-bairro" class="adm-card adm-form" novalidate>
+          <h2 id="titulo-bairro">Novo bairro</h2>
+          <input type="hidden" id="bairro-id">
+          <div class="adm-linha">
+            <div><label for="bairro-nome">Bairro</label><input type="text" id="bairro-nome" class="form-input" maxlength="60" required></div>
+            <div><label for="bairro-taxa">Taxa (R$)</label><input type="number" id="bairro-taxa" class="form-input" step="0.01" min="0" required></div>
+          </div>
+          <p class="adm-dica">R$ 0,00 = entrega grátis nesse bairro.</p>
+          <div class="adm-acoes">
+            <button type="submit" class="btn-confirmar-adicao">Salvar bairro</button>
+            <button type="button" id="btn-cancelar-bairro" class="btn-secundario" hidden>Cancelar edição</button>
+          </div>
+        </form>
+        <div id="lista-bairros" class="adm-lista"></div>
+      </section>
+
+      <!-- APARÊNCIA -->
+      <section id="aba-aparencia" data-aba-conteudo hidden>
+        <!-- Barra de Ações Fixa no Topo da Aba -->
+        <div class="adm-card adm-aparencia-topo">
+          <div>
+            <h2 style="margin: 0; font-size: 1.2rem;">🎨 Personalização da Identidade Visual</h2>
+            <p class="adm-dica" style="margin: 4px 0 0;">As alterações são visualizadas no mockup ao vivo e sincronizam em tempo real com o site do cliente.</p>
+          </div>
+          <div class="adm-acoes" style="margin: 0;">
+            <button type="button" id="btn-restaurar-padrao" class="btn-secundario">Restaurar padrão</button>
+            <button type="button" id="btn-descartar-aparencia" class="btn-secundario" disabled>Descartar</button>
+            <button type="button" id="btn-salvar-aparencia" class="btn-confirmar-adicao" disabled>Salvar alterações</button>
+          </div>
+        </div>
+
+        <div class="adm-aparencia-layout">
+          <!-- Editor com Sub-abas -->
+          <div class="adm-aparencia-editor">
+            <!-- Navegação de Sub-abas -->
+            <div class="sub-abas-nav" role="tablist" aria-label="Seções de aparência">
+              <button type="button" class="sub-aba-btn ativo" data-subaba="cores" role="tab" aria-selected="true">🎨 Cores</button>
+              <button type="button" class="sub-aba-btn" data-subaba="tema" role="tab" aria-selected="false">🌓 Tema</button>
+              <button type="button" class="sub-aba-btn" data-subaba="logo" role="tab" aria-selected="false">🖼️ Logo</button>
+              <button type="button" class="sub-aba-btn" data-subaba="cabecalho" role="tab" aria-selected="false">🏷️ Cabeçalho</button>
+              <button type="button" class="sub-aba-btn" data-subaba="historico" role="tab" aria-selected="false">📜 Histórico</button>
+            </div>
+
+            <!-- Sub-aba 1: Cores -->
+            <div id="subaba-cores" data-subaba-conteudo class="adm-card adm-form">
+              <h3>Paletas Prontas</h3>
+              <p class="adm-dica">Selecione uma paleta profissional pré-configurada ou personalize os tons abaixo.</p>
+              <div id="grade-paletas" class="grade-paletas"></div>
+
+              <hr class="adm-divisor">
+
+              <h3>Paleta Personalizada</h3>
+              <div id="aviso-contraste-wcag" class="adm-aviso-contraste" hidden role="alert"></div>
+
+              <div class="adm-grade-cores">
+                <div class="item-cor-pick">
+                  <label for="cor-primaria-pick">Cor Primária (Botões, destaques)</label>
+                  <div class="input-cor-wrapper">
+                    <input type="color" id="cor-primaria-pick" value="#516e03">
+                    <input type="text" id="cor-primaria-hex" class="form-input" value="#516E03" maxlength="7" spellcheck="false">
+                  </div>
+                </div>
+
+                <div class="item-cor-pick">
+                  <label for="cor-secundaria-pick">Cor Secundária (Cabeçalho, fundos escuros)</label>
+                  <div class="input-cor-wrapper">
+                    <input type="color" id="cor-secundaria-pick" value="#2e5902">
+                    <input type="text" id="cor-secundaria-hex" class="form-input" value="#2E5902" maxlength="7" spellcheck="false">
+                  </div>
+                </div>
+
+                <div class="item-cor-pick">
+                  <label for="cor-destaque-pick">Cor de Destaque (Badges, tags)</label>
+                  <div class="input-cor-wrapper">
+                    <input type="color" id="cor-destaque-pick" value="#f2f2f2">
+                    <input type="text" id="cor-destaque-hex" class="form-input" value="#F2F2F2" maxlength="7" spellcheck="false">
+                  </div>
+                </div>
+
+                <div class="item-cor-pick">
+                  <label for="cor-fundo-pick">Cor de Fundo da Página (Modo Claro)</label>
+                  <div class="input-cor-wrapper">
+                    <input type="color" id="cor-fundo-pick" value="#f4f5f8">
+                    <input type="text" id="cor-fundo-hex" class="form-input" value="#F4F5F8" maxlength="7" spellcheck="false">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sub-aba 2: Tema -->
+            <div id="subaba-tema" data-subaba-conteudo class="adm-card adm-form" hidden>
+              <h3>Esquema de Tema</h3>
+              <p class="adm-dica">Defina como o cardápio se comporta em relação a luz e escuridão de tela.</p>
+              
+              <div class="seletor-segmentado" role="group" aria-label="Escolha de Tema">
+                <button type="button" class="btn-segmentado ativo" data-opcao-tema="claro" aria-pressed="true">☀️ Claro</button>
+                <button type="button" class="btn-segmentado" data-opcao-tema="escuro" aria-pressed="false">🌙 Escuro</button>
+                <button type="button" class="btn-segmentado" data-opcao-tema="auto" aria-pressed="false">🖥️ Automático</button>
+              </div>
+
+              <div class="adm-card" style="margin-top: 16px; background: #fdfdfd; border: 1px solid var(--borda-suave);">
+                <h4>🎨 Modo Escuro de Alto Nível</h4>
+                <p class="adm-dica">O modo escuro do Drako House utiliza superfícies em camadas (#0f172a e #1e293b), contraste balanceado e bordas sutis com opacidade controlada, evitando fadiga visual.</p>
+              </div>
+            </div>
+
+            <!-- Sub-aba 3: Logo -->
+            <div id="subaba-logo" data-subaba-conteudo class="adm-card adm-form" hidden>
+              <h3>Logomarca do Restaurante</h3>
+              <p class="adm-dica">Envie a imagem da logomarca (PNG, JPG, WebP ou SVG). Dimensão recomendada: até 400x400 px.</p>
+
+              <div id="dropzone-logo" class="dropzone-area" role="button" tabindex="0">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <p><strong>Clique para selecionar</strong> ou arraste a imagem aqui</p>
+                <small>PNG, JPG, WebP ou SVG (máx. 300 KB otimizado)</small>
+                <input type="file" id="input-logo-file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
+              </div>
+
+              <div class="logo-preview-linha">
+                <img id="preview-logo-admin" src="/assets/logo-BHjJL3Hp.jpeg" alt="Logo atual" class="preview-logo-circulo">
+                <div style="flex: 1;">
+                  <label for="slider-largura-logo">Tamanho da Logo: <span id="valor-largura-logo">84px</span></label>
+                  <input type="range" id="slider-largura-logo" min="48" max="140" value="84" class="form-range">
+                </div>
+                <button type="button" id="btn-remover-logo" class="btn-secundario perigo adm-btn-peq">Remover logo</button>
+              </div>
+            </div>
+
+            <!-- Sub-aba 4: Cabeçalho -->
+            <div id="subaba-cabecalho" data-subaba-conteudo class="adm-card adm-form" hidden>
+              <h3>Estilo do Fundo do Cabeçalho</h3>
+              <p class="adm-dica">Escolha como o topo do cardápio será preenchido.</p>
+
+              <div class="seletor-segmentado" role="group" aria-label="Tipo de cabeçalho">
+                <button type="button" class="btn-segmentado ativo" data-tipo-cabecalho="cor" aria-pressed="true">Cor Sólida</button>
+                <button type="button" class="btn-segmentado" data-tipo-cabecalho="gradiente" aria-pressed="false">Gradiente</button>
+                <button type="button" class="btn-segmentado" data-tipo-cabecalho="imagem" aria-pressed="false">Imagem</button>
+              </div>
+
+              <!-- Painel Cor -->
+              <div id="painel-cabecalho-cor" style="margin-top: 14px;">
+                <label for="cab-cor-pick">Cor do Cabeçalho</label>
+                <input type="color" id="cab-cor-pick" value="#2e5902" style="width: 100%; height: 42px; border: none; cursor: pointer; border-radius: 8px;">
+              </div>
+
+              <!-- Painel Gradiente -->
+              <div id="painel-cabecalho-gradiente" style="margin-top: 14px;" hidden>
+                <label>Selecione um Estilo de Gradiente:</label>
+                <div class="grade-gradientes">
+                  <button type="button" class="btn-grad-preset" data-preset-grad="linear-gradient(135deg, #2e5902 0%, #516e03 100%)" style="background: linear-gradient(135deg, #2e5902 0%, #516e03 100%);">Drako Militar</button>
+                  <button type="button" class="btn-grad-preset" data-preset-grad="linear-gradient(135deg, #1f2937 0%, #dc2626 100%)" style="background: linear-gradient(135deg, #1f2937 0%, #dc2626 100%);">Fogo Noturno</button>
+                  <button type="button" class="btn-grad-preset" data-preset-grad="linear-gradient(135deg, #0f172a 0%, #3b82f6 100%)" style="background: linear-gradient(135deg, #0f172a 0%, #3b82f6 100%);">Azul Profundo</button>
+                  <button type="button" class="btn-grad-preset" data-preset-grad="linear-gradient(135deg, #451a03 0%, #d97706 100%)" style="background: linear-gradient(135deg, #451a03 0%, #d97706 100%);">Dourado Tostado</button>
+                </div>
+              </div>
+
+              <!-- Painel Imagem -->
+              <div id="painel-cabecalho-imagem" style="margin-top: 14px;" hidden>
+                <label for="input-cab-imagem">Foto de Fundo (banner)</label>
+                <input type="file" id="input-cab-imagem" accept="image/png,image/jpeg,image/webp" class="form-input">
+                <p class="adm-dica">Comprimida automaticamente no navegador (máx. 800 px).</p>
+              </div>
+
+              <div style="margin-top: 16px;">
+                <label for="cab-escurecimento-slider">Camada de Escurecimento (Overlay): <span id="valor-escurecimento">40%</span></label>
+                <input type="range" id="cab-escurecimento-slider" min="0" max="85" value="40" class="form-range">
+                <p class="adm-dica">Garante contraste com o texto do restaurante e da logomarca sobre a imagem ou gradiente.</p>
+              </div>
+
+              <div style="margin-top: 12px;">
+                <button type="button" id="btn-remover-fundo-cab" class="btn-secundario adm-btn-peq">Restaurar cabeçalho padrão</button>
+              </div>
+            </div>
+
+            <!-- Sub-aba 5: Histórico -->
+            <div id="subaba-historico" data-subaba-conteudo class="adm-card adm-form" hidden>
+              <h3>Histórico de Versões (Últimas 10)</h3>
+              <p class="adm-dica">Caso precise voltar atrás, você pode inspecionar e restaurar qualquer uma das últimas 10 publicações.</p>
+              <div id="lista-historico-aparencia" class="adm-lista">
+                <p class="adm-vazio">Carregando histórico...</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mockup Mobile ao Vivo (Sticky) -->
+          <aside class="adm-aparencia-preview-coluna">
+            <div class="mockup-sticky-wrapper">
+              <span class="badge-mockup-topo">📱 Pré-visualização ao Vivo</span>
+              <div class="mockup-moldura-mobile">
+                <div class="mockup-camera-notch"></div>
+                <div id="mockup-preview-conteudo" class="mockup-tela-conteudo">
+                  <!-- Topo do Cardápio Simulador -->
+                  <div class="mockup-header">
+                    <div class="mockup-pill-status">🟢 Aberto para pedidos</div>
+                    <img src="/assets/logo-BHjJL3Hp.jpeg" alt="Logo preview" class="mockup-logo">
+                    <h4 class="mockup-titulo">DRAKO HOUSE</h4>
+                    <p class="mockup-subtitulo">Sua dose diária de felicidade.</p>
+                  </div>
+                  <!-- Corpo do Cardápio Simulador -->
+                  <div class="mockup-corpo">
+                    <div class="mockup-categoria-tabs">
+                      <span class="mock-tab ativo">Batatas</span>
+                      <span class="mock-tab">Combos</span>
+                      <span class="mock-tab">Bebidas</span>
+                    </div>
+
+                    <div class="mockup-card-produto">
+                      <div class="mock-prod-info">
+                        <strong>Batata Recheada Especial</strong>
+                        <p>Catupiry, bacon crocante, cheddar e ervas finas.</p>
+                        <span class="mock-preco">R$ 32,90</span>
+                      </div>
+                      <button type="button" class="mock-btn-adicionar">+</button>
+                    </div>
+
+                    <div class="mockup-card-produto">
+                      <div class="mock-prod-info">
+                        <strong>Combo Individual Drako</strong>
+                        <p>1 Batata M + Refrigerante Lata 350ml.</p>
+                        <span class="mock-preco">R$ 38,00</span>
+                      </div>
+                      <button type="button" class="mock-btn-adicionar">+</button>
+                    </div>
+
+                    <button type="button" class="mockup-btn-sacola">
+                      <span>🛍️ Ver Sacola (2 itens)</span>
+                      <span>R$ 70,90</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- CONFIGURAÇÕES -->
+      <section id="aba-config" data-aba-conteudo hidden>
+        <div class="adm-card adm-form">
+          <h2>Status da Loja</h2>
+          <div class="status-loja-seletor" role="group" aria-label="Status da loja">
+            <button type="button" id="btn-loja-aberta" class="btn-status-loja">🟢 Loja aberta</button>
+            <button type="button" id="btn-loja-fechada" class="btn-status-loja">🔴 Loja fechada</button>
+          </div>
+        </div>
+        <form id="form-config" class="adm-card adm-form" novalidate>
+          <h2>Dados do restaurante</h2>
+          <label for="cfg-nome">Nome do restaurante</label>
+          <input type="text" id="cfg-nome" class="form-input" maxlength="60" required>
+          <label for="cfg-whatsapp">WhatsApp para receber pedidos (com DDD)</label>
+          <input type="tel" id="cfg-whatsapp" class="form-input" inputmode="numeric" placeholder="74999998888" required>
+          <label for="cfg-horario">Horário de funcionamento (aparece no cardápio)</label>
+          <input type="text" id="cfg-horario" class="form-input" maxlength="120" placeholder="Seg a Dom, 18h às 23h">
+          <label for="cfg-mensagem">Mensagem final do pedido no WhatsApp</label>
+          <input type="text" id="cfg-mensagem" class="form-input" maxlength="200">
+          <button type="submit" class="btn-confirmar-adicao">Salvar configurações</button>
+        </form>
+      </section>
+
+      <!-- IMPRESSORA -->
+      <section id="aba-impressora" data-aba-conteudo hidden>
+        <div class="adm-card adm-form">
+          <h2>Impressora Bluetooth</h2>
+          <p id="aviso-bluetooth" class="adm-erro" hidden></p>
+          <p>Status: <strong id="status-impressora">Desconectada</strong></p>
+          <div class="adm-acoes">
+            <button type="button" id="btn-conectar" class="btn-confirmar-adicao">Conectar impressora</button>
+            <button type="button" id="btn-desconectar" class="btn-secundario" hidden>Desconectar</button>
+          </div>
+          <label for="largura-papel">Largura do papel</label>
+          <select id="largura-papel" class="form-select">
+            <option value="32">58 mm (32 colunas)</option>
+            <option value="48">80 mm (48 colunas)</option>
+          </select>
+          <label class="adm-check"><input type="checkbox" id="impressao-auto"> Imprimir automaticamente pedidos novos</label>
+          <p class="adm-dica">A impressão automática só funciona com esta página aberta e a impressora conectada.</p>
+          <div class="adm-acoes">
+            <button type="button" id="btn-teste" class="btn-secundario">Imprimir teste</button>
+            <button type="button" id="btn-teste-navegador" class="btn-secundario">Imprimir pelo navegador</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast-aviso" class="toast-aviso" role="status" aria-live="polite"></div>
+</body>
+</html>

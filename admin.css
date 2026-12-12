@@ -727,3 +727,132 @@
 .adm-cliente-link:hover {
   text-decoration: underline;
 }
+
+/* ==========================================================================
+   SABORES DO PRODUTO (para produtos tipo batatas/simples - não combos)
+   ========================================================================== */
+
+.adm-sabores-produto {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--borda-suave);
+  background: var(--cinza-fundo);
+}
+
+.adm-sabores-config {
+  margin-bottom: 12px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--superficie-card);
+  border: 1px solid var(--borda-suave);
+}
+
+.adm-novo-sabor-produto {
+  display: grid;
+  grid-template-columns: 2fr 1fr auto auto;
+  gap: 8px;
+  margin-top: 8px;
+  align-items: end;
+}
+
+@media (max-width: 640px) {
+  .adm-novo-sabor-produto {
+    grid-template-columns: 1fr;
+  }
+}
+
+.adm-sabor-item-produto {
+  display: grid;
+  grid-template-columns: 36px 1fr 48px 100px 130px auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--borda-suave);
+  background: var(--superficie-card);
+  margin-bottom: 6px;
+}
+
+@media (max-width: 768px) {
+  .adm-sabor-item-produto {
+    grid-template-columns: 36px 1fr;
+    grid-template-rows: auto auto;
+    gap: 6px 8px;
+  }
+  .adm-sabor-item-produto .adm-sabor-acrescimo-label {grid-column: 2; grid-row: 2;}
+  .adm-sabor-item-produto .adm-sabor-acrescimo-input {grid-column: 3; grid-row: 2;}
+  .adm-sabor-item-produto .adm-sabor-ativo-label {grid-column: 4; grid-row: 2;}
+  .adm-sabor-item-produto .adm-sabor-btn.perigo {grid-column: 5; grid-row: 2; justify-self: end;}
+}
+
+.adm-sabor-drag {
+  cursor: grab;
+  color: var(--texto-mutado);
+  font-size: 1.1rem;
+  line-height: 1;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.adm-sabor-drag:active {cursor: grabbing;}
+
+.adm-sabor-item-produto.arrastando {opacity: 0.5; border-color: var(--vermelho-principal);}
+
+.adm-sabor-nome-input {
+  border: 1px solid var(--borda-suave);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 0.9rem;
+  background: var(--superficie-card);
+  color: var(--texto-escuro);
+  min-width: 0;
+}
+
+.adm-sabor-nome-input:focus {
+  outline: 2px solid var(--borda-foco);
+  outline-offset: 1px;
+}
+
+.adm-sabor-acrescimo-label {
+  color: var(--texto-mutado);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.adm-sabor-acrescimo-input {
+  border: 1px solid var(--borda-suave);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 0.9rem;
+  background: var(--superficie-card);
+  color: var(--texto-escuro);
+  text-align: right;
+}
+
+.adm-sabor-ativo-label {
+  border: none;
+  padding: 4px 8px;
+  background: transparent;
+  font-size: 0.85rem;
+}
+
+.adm-sabor-ativo-check {width: 18px; height: 18px; accent-color: var(--vermelho-principal);}
+
+/* Badge de quantidade de sabores na lista de produtos */
+.adm-badge-sabores {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(81, 110, 3, 0.1);
+  color: var(--vermelho-principal);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--raio-badge);
+  margin-top: 4px;
+  white-space: nowrap;
+}

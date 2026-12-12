@@ -23,6 +23,8 @@
    /admins/{uid}: true       -> contas com acesso ao painel
    ========================================================================== */
 
+/* global abrirModalProdutoSabores fecharModalProdutoSabores */
+
 // ==========================================================================
 // 1. ESTADO COMPARTILHADO E UTILITÁRIOS
 // ==========================================================================
@@ -103,6 +105,11 @@ let configEntregaBruta = lerLocal(CACHE_KEY_ENTREGA);      // null = entrega ain
 let bairrosBrutos = lerLocal(CACHE_KEY_BAIRROS);
 let configEntrega = { ...CONFIG_ENTREGA_PADRAO, ...(configEntregaBruta || {}) };
 let bairrosEntrega = calcularBairrosEfetivos();
+
+// Variáveis do painel admin (devem ser declaradas antes dos listeners Firebase)
+let adminAutorizado = false;
+let refPedidosAdmin = null;
+let pedidosAdmin = [];
 
 // Enquanto a entrega nunca foi configurada, usa a lista antiga de bairros para não quebrar o checkout
 function calcularBairrosEfetivos() {
@@ -565,15 +572,31 @@ document.addEventListener('DOMContentLoaded', () => {
         // Preço e ação baseados no tipo
         let precoEl, acaoEl;
 
+        // Verifica se o produto tem sabores próprios (configSabores + sabores)
+        const temSaboresProduto = produto.sabores && Object.keys(produto.sabores).length > 0;
+        const configSabores = produto.configSabores || {};
+        const saborObrigatorio = configSabores.obrigatorio === true;
+        // maxEscolhas é usado no modal de sabores do produto
+        const saboresAtivos = temSaboresProduto
+            ? Object.values(produto.sabores).filter(s => s && s.nome && s.ativo !== false)
+            : [];
+
         if (tipo === 'batatas') {
             const rotuloPreco = (precoG > 0 && precoG !== precoM) ? 'A partir de' : 'Preço';
             precoEl = el('div', { className: 'item-produto-preco-wrapper' },
                 el('span', { className: 'item-produto-preco-rotulo', text: rotuloPreco }),
                 el('span', { className: 'preco', text: `R$ ${precoM.toFixed(2).replace('.', ',')}` })
             );
-            acaoEl = el('button', { className: 'btn-card-adicionar', onclick: () => abrirModalCustomizacao(id) },
-                el('span', { text: '+ Adicionar' })
-            );
+            // Se tem sabores próprios, abre modal de sabores do produto; senão abre customização (tamanhos/adicionais)
+            if (temSaboresProduto && saboresAtivos.length > 0) {
+                acaoEl = el('button', { className: 'btn-card-adicionar', onclick: () => abrirModalProdutoSabores(id) },
+                    el('span', { text: saborObrigatorio ? 'Escolher Sabor' : 'Adicionar' })
+                );
+            } else {
+                acaoEl = el('button', { className: 'btn-card-adicionar', onclick: () => abrirModalCustomizacao(id) },
+                    el('span', { text: '+ Adicionar' })
+                );
+            }
         } else if (tipo === 'combos') {
             precoEl = el('div', { className: 'item-produto-preco-wrapper' },
                 el('span', { className: 'item-produto-preco-rotulo', text: 'Preço do Combo' }),
@@ -588,7 +611,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 el('span', { className: 'item-produto-preco-rotulo', text: 'Preço Unitário' }),
                 el('span', { className: 'preco', text: `R$ ${precoM.toFixed(2).replace('.', ',')}` })
             );
-            if (qtdNoCarrinho > 0) {
+            if (temSaboresProduto && saboresAtivos.length > 0) {
+                // Produto simples com sabores: abre modal de sabores do produto
+                acaoEl = el('button', { className: 'btn-card-adicionar', onclick: () => abrirModalProdutoSabores(id) },
+                    el('span', { text: saborObrigatorio ? 'Escolher Sabor' : 'Adicionar' })
+                );
+            } else if (qtdNoCarrinho > 0) {
                 acaoEl = el('div', { className: 'seletor-quantidade-card', id: `seletor-qtd-${id}${sufixo}` },
                     el('button', { onclick: () => alterarQtdRapida(id, -1, produto.nome, precoM), text: '-' }),
                     el('span', { className: 'qtd-numero', text: qtdNoCarrinho }),
@@ -629,7 +657,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const produto = dadosProdutos[idProduto];
         if (!produto) {return;}
 
-        prodCustomizando = { id: idProduto, ...produto };
+        // Verifica se vieram sabores pré-selecionados do modal de sabores do produto
+        const saboresPreSelecionados = produtoSaborAtual.saboresEscolhidos || [];
+        const temSaboresPreSelecionados = saboresPreSelecionados.length > 0;
+
+        prodCustomizando = { id: idProduto, ...produto, saboresEscolhidos: saboresPreSelecionados };
         customTamanhoSelecionado = 'M';
         customAdicionaisSelecionados = [];
         customQtd = 1;
@@ -637,7 +669,14 @@ document.addEventListener('DOMContentLoaded', () => {
         // Foto e dados do produto no modal
         const imgEl = document.getElementById('custom-prod-img');
         if (imgEl) {imgEl.src = produto.foto || './assets/logo.jpeg';}
-        document.getElementById('custom-prod-nome').innerText = produto.nome;
+        
+        // Atualiza título com sabores se houver
+        let tituloModal = produto.nome;
+        if (temSaboresPreSelecionados) {
+            const nomesSabores = saboresPreSelecionados.map(s => s.nome).join(' + ');
+            tituloModal = `${produto.nome} (${nomesSabores})`;
+        }
+        document.getElementById('custom-prod-nome').innerText = tituloModal;
         document.getElementById('custom-prod-desc').innerText = produto.descricao || '';
         document.getElementById('custom-prod-obs').value = '';
         document.getElementById('custom-qtd-numero').innerText = '1';
@@ -738,8 +777,10 @@ document.addEventListener('DOMContentLoaded', () => {
             ? parseFloat(prodCustomizando.precoG)
             : parseFloat(prodCustomizando.precoM);
 
+        // Adiciona acréscimos dos sabores pré-selecionados
+        const somaAcrescimosSabores = (prodCustomizando.saboresEscolhidos || []).reduce((acc, s) => acc + (s.acrescimo || 0), 0);
         const somaAdicionais = customAdicionaisSelecionados.reduce((acc, a) => acc + a.preco, 0);
-        const unitario = precoBase + somaAdicionais;
+        const unitario = precoBase + somaAcrescimosSabores + somaAdicionais;
         const total = unitario * customQtd;
 
         const btnTotalEl = document.getElementById('custom-total-botao');
@@ -756,17 +797,25 @@ document.addEventListener('DOMContentLoaded', () => {
             ? parseFloat(prodCustomizando.precoG)
             : parseFloat(prodCustomizando.precoM);
 
+        // Adiciona acréscimos dos sabores pré-selecionados
+        const somaAcrescimosSabores = (prodCustomizando.saboresEscolhidos || []).reduce((acc, s) => acc + (s.acrescimo || 0), 0);
         const somaAdicionais = customAdicionaisSelecionados.reduce((acc, a) => acc + a.preco, 0);
-        const precoUnitarioTotal = precoBase + somaAdicionais;
+        const precoUnitarioTotal = precoBase + somaAcrescimosSabores + somaAdicionais;
 
-        // Chave única para o item no carrinho baseada em ID, tamanho, adicionais e observação
+        // Chave única para o item no carrinho baseada em ID, tamanho, sabores, adicionais e observação
         const keyAdd = customAdicionaisSelecionados.map(a => a.id).sort().join('_');
+        const keySabores = (prodCustomizando.saboresEscolhidos || []).map(s => s.id).sort().join('_');
         const hashObs = observacao ? '_' + observacao.replace(/[^a-zA-Z0-9]/g, '') : '';
-        const chaveCarrinho = `${prodCustomizando.id}-${customTamanhoSelecionado}${keyAdd ? '-' + keyAdd : ''}${hashObs}`;
+        const chaveCarrinho = `${prodCustomizando.id}-${customTamanhoSelecionado}${keySabores ? '-' + keySabores : ''}${keyAdd ? '-' + keyAdd : ''}${hashObs}`;
 
-        const nomeFormatado = tipoDoProduto(prodCustomizando) === 'batatas' && prodCustomizando.precoG
+        // Nome formatado inclui sabores
+        let nomeFormatado = tipoDoProduto(prodCustomizando) === 'batatas' && prodCustomizando.precoG
             ? `${prodCustomizando.nome} (${customTamanhoSelecionado})`
             : prodCustomizando.nome;
+        if (prodCustomizando.saboresEscolhidos && prodCustomizando.saboresEscolhidos.length > 0) {
+            const nomesSabores = prodCustomizando.saboresEscolhidos.map(s => s.nome).join(' + ');
+            nomeFormatado = `${prodCustomizando.nome} (${nomesSabores})${tipoDoProduto(prodCustomizando) === 'batatas' && prodCustomizando.precoG ? ` ${customTamanhoSelecionado}` : ''}`;
+        }
 
         if (carrinho[chaveCarrinho]) {
             carrinho[chaveCarrinho].qtd += customQtd;
@@ -776,6 +825,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 nome: nomeFormatado,
                 tamanho: customTamanhoSelecionado,
                 precoBase: precoBase,
+                sabores: [...(prodCustomizando.saboresEscolhidos || [])],
+                acrescimoSabores: somaAcrescimosSabores,
                 adicionais: [...customAdicionaisSelecionados],
                 observacao: observacao,
                 preco: precoUnitarioTotal,
@@ -786,6 +837,10 @@ document.addEventListener('DOMContentLoaded', () => {
         atualizarExibicaoQtdCards(prodCustomizando.id);
         atualizarResumo();
         fecharModalCustomizacao();
+        // Limpa sabores pré-selecionados após adicionar
+        if (produtoSaborAtual.saboresEscolhidos) {
+            produtoSaborAtual.saboresEscolhidos = [];
+        }
     };
 
     // --- Adição Rápida para Bebidas/Itens Simples ---
@@ -942,6 +997,195 @@ document.addEventListener('DOMContentLoaded', () => {
         atualizarExibicaoQtdCards(comboAtualParaSelecao.id);
         atualizarResumo();
         fecharModalSabores();
+    }
+
+    // ==========================================================================
+    // MODAL DE SABORES DO PRODUTO (para batatas/simples com múltiplos sabores)
+    // ==========================================================================
+
+    let produtoSaborAtual = {};
+
+    // Obtém os sabores ativos do produto (do produto.sabores no Firebase)
+    function obterSaboresProduto(produto) {
+        if (!produto.sabores) {return [];}
+        return Object.entries(produto.sabores)
+            .filter(([, s]) => s && s.nome && s.ativo !== false)
+            .map(([id, s]) => ({ id, nome: s.nome, acrescimo: parseFloat(s.acrescimo) || 0 }))
+            .sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR'));
+    }
+
+    window.abrirModalProdutoSabores = (produtoOuId) => {
+        const produto = typeof produtoOuId === 'string'
+            ? (dadosProdutos[produtoOuId] ? { id: produtoOuId, ...dadosProdutos[produtoOuId] } : null)
+            : produtoOuId;
+        if (!produto) {return;}
+
+        produtoSaborAtual = produto;
+        const configSabores = produto.configSabores || {};
+        const saborObrigatorio = configSabores.obrigatorio === true;
+        const maxEscolhas = parseInt(configSabores.maxEscolhas, 10) || 1;
+
+        const modal = document.getElementById('modal-produto-sabores');
+        const descricaoEl = document.getElementById('modal-produto-sabor-descricao');
+        const btnConfirmar = document.getElementById('btn-confirmar-produto-sabor');
+        const tituloEl = document.getElementById('modal-produto-sabor-titulo');
+
+        tituloEl.textContent = produto.nome;
+
+        // Atualiza descrição conforme obrigatoriedade e maxEscolhas
+        const atualizarDescricao = (qtdMarcada) => {
+            if (!descricaoEl) {return;}
+            if (maxEscolhas === 1) {
+                descricaoEl.textContent = saborObrigatorio
+                    ? `Selecione 1 sabor (${qtdMarcada}/1):`
+                    : `Escolha o sabor desejado (${qtdMarcada}/1):`;
+            } else {
+                descricaoEl.textContent = saborObrigatorio
+                    ? `Selecione até ${maxEscolhas} sabores (${qtdMarcada}/${maxEscolhas}):`
+                    : `Escolha até ${maxEscolhas} sabores (${qtdMarcada}/${maxEscolhas}):`;
+            }
+        };
+        atualizarDescricao(0);
+
+        const opcoesContainer = document.getElementById('produto-sabores-opcoes');
+        opcoesContainer.innerHTML = '<p style="color:#666; padding:15px; text-align:center;">Carregando sabores...</p>';
+
+        const saboresDisponiveis = obterSaboresProduto(produto);
+        if (saboresDisponiveis.length === 0) {
+            opcoesContainer.innerHTML = '<p style="padding:15px; text-align:center;">Nenhum sabor disponível para este produto no momento.</p>';
+            if (btnConfirmar) {btnConfirmar.disabled = true;}
+        } else {
+            if (btnConfirmar) {btnConfirmar.disabled = false;}
+            opcoesContainer.innerHTML = '';
+            saboresDisponiveis.forEach((sabor) => {
+                const label = el('label', { className: 'adicional-custom-item', style: 'margin-bottom: 8px' });
+                
+                const acrescimoTexto = sabor.acrescimo > 0 ? ` + ${formatarPreco(sabor.acrescimo)}` : '';
+                
+                const infoDiv = el('div', { className: 'adicional-custom-info', style: 'align-items: flex-start;' },
+                    el('input', { 
+                        type: maxEscolhas === 1 ? 'radio' : 'checkbox', 
+                        name: 'sabor-produto', 
+                        value: sabor.id,
+                        'data-acrescimo': String(sabor.acrescimo),
+                        'data-nome': sabor.nome,
+                        style: 'margin-top: 3px;' 
+                    }),
+                    el('div', {},
+                        el('strong', { className: 'adicional-custom-nome', style: 'display:block;', text: esc(sabor.nome + acrescimoTexto) })
+                    )
+                );
+                label.appendChild(infoDiv);
+
+                const input = label.querySelector('input');
+                input.onchange = (event) => {
+                    const selecionados = opcoesContainer.querySelectorAll('input:checked');
+                    
+                    // Para radio, só pode ter 1 selecionado
+                    if (maxEscolhas === 1) {
+                        label.classList.toggle('ativo', event.target.checked);
+                    } else {
+                        // Para checkbox, limite maxEscolhas
+                        if (selecionados.length > maxEscolhas) {
+                            alert(`Você só pode escolher até ${maxEscolhas} sabores.`);
+                            event.target.checked = false;
+                            label.classList.remove('ativo');
+                        } else {
+                            label.classList.toggle('ativo', event.target.checked);
+                        }
+                    }
+                    atualizarDescricao(opcoesContainer.querySelectorAll('input:checked').length);
+                };
+
+                opcoesContainer.appendChild(label);
+            });
+        }
+
+        if (btnConfirmar) {
+            btnConfirmar.onclick = adicionarProdutoComSaborAoCarrinho;
+            btnConfirmar.textContent = saborObrigatorio ? 'Confirmar Sabor' : 'Adicionar ao Pedido';
+        }
+        modal.style.display = 'flex';
+    };
+
+    window.fecharModalProdutoSabores = () => {
+        document.getElementById('modal-produto-sabores').style.display = 'none';
+        produtoSaborAtual = {};
+    };
+
+    function adicionarProdutoComSaborAoCarrinho() {
+        const opcoesContainer = document.getElementById('produto-sabores-opcoes');
+        const selecionados = opcoesContainer.querySelectorAll('input:checked');
+        const configSabores = produtoSaborAtual.configSabores || {};
+        const saborObrigatorio = configSabores.obrigatorio === true;
+        const maxEscolhas = parseInt(configSabores.maxEscolhas, 10) || 1;
+
+        if (saborObrigatorio && selecionados.length === 0) {
+            alert('Por favor, escolha um sabor.');
+            return;
+        }
+        if (!saborObrigatorio && selecionados.length === 0) {
+            // Se não é obrigatório e não escolheu nenhum, adiciona sem sabor (comportamento padrão)
+            // Mas para consistência, vamos exigir pelo menos 1 se tem sabores configurados
+            alert('Por favor, escolha pelo menos um sabor.');
+            return;
+        }
+        if (selecionados.length > maxEscolhas) {
+            alert(`Você só pode escolher até ${maxEscolhas} sabores.`);
+            return;
+        }
+
+        const saboresEscolhidos = Array.from(selecionados).map(input => ({
+            id: input.value,
+            nome: input.dataset.nome,
+            acrescimo: parseFloat(input.dataset.acrescimo) || 0
+        }));
+
+        // Calcula preço total com acréscimos
+        let precoBase = 0;
+        const tipo = tipoDoProduto(produtoSaborAtual);
+        if (tipo === 'batatas') {
+            // Para batatas, o preço base será definido no modal de customização (tamanho M/G)
+            // Aqui só salvamos os sabores escolhidos e abrimos o modal de customização
+            produtoSaborAtual.saboresEscolhidos = saboresEscolhidos;
+            fecharModalProdutoSabores();
+            abrirModalCustomizacao(produtoSaborAtual.id);
+            return;
+        } else {
+            // Para produtos simples, preço base é precoM
+            precoBase = parseFloat(produtoSaborAtual.precoM) || 0;
+        }
+
+        const somaAcrescimos = saboresEscolhidos.reduce((acc, s) => acc + s.acrescimo, 0);
+        const precoFinal = precoBase + somaAcrescimos;
+
+        const nomesSabores = saboresEscolhidos.map(s => s.nome).join(' + ');
+        const nomeCompleto = `${produtoSaborAtual.nome} (${nomesSabores})`;
+
+        // Chave única para agrupar mesmo produto + mesmos sabores
+        const saboresIds = saboresEscolhidos.map(s => s.id).sort().join('_');
+        const chaveAgrupamento = `${produtoSaborAtual.id}-${saboresIds}`;
+
+        if (carrinho[chaveAgrupamento]) {
+            carrinho[chaveAgrupamento].qtd += 1;
+        } else {
+            carrinho[chaveAgrupamento] = {
+                idProduto: produtoSaborAtual.id,
+                qtd: 1,
+                nome: nomeCompleto,
+                sabores: saboresEscolhidos,
+                tamanho: null,
+                precoBase: precoBase,
+                acrescimoSabores: somaAcrescimos,
+                adicionais: [],
+                observacao: '',
+                preco: precoFinal
+            };
+        }
+
+        atualizarExibicaoQtdCards(produtoSaborAtual.id);
+        atualizarResumo();
+        fecharModalProdutoSabores();
     }
 
     // --- Gerenciamento do Carrinho e Cálculos ---
@@ -1376,12 +1620,29 @@ document.addEventListener('DOMContentLoaded', () => {
             // Nome do item
             detalhesDiv.appendChild(el('div', { className: 'carrinho-item-nome', text: item.nome }));
 
+            // Sabores (para produtos com sabores próprios)
+            if (item.sabores && item.sabores.length > 0) {
+                const listaStr = item.sabores.map(s => `${s.nome}${s.acrescimo > 0 ? ` (+R$ ${parseFloat(s.acrescimo).toFixed(2).replace('.', ',')})` : ''}`).join(', ');
+                detalhesDiv.appendChild(el('div', { className: 'carrinho-item-subinfo', style: 'color: var(--vermelho-escuro);' },
+                    el('strong', { text: '🍽️ Sabores:' }),
+                    document.createTextNode(` ${listaStr}`)
+                ));
+            }
+
             // Adicionais
             if (item.adicionais && item.adicionais.length > 0) {
                 const listaStr = item.adicionais.map(a => `${a.nome} (+R$ ${parseFloat(a.preco).toFixed(2).replace('.', ',')})`).join(', ');
                 detalhesDiv.appendChild(el('div', { className: 'carrinho-item-subinfo' },
                     el('strong', { text: '+ Adicionais:' }),
                     document.createTextNode(` ${listaStr}`)
+                ));
+            }
+
+            // Tamanho (para batatas)
+            if (item.tamanho) {
+                detalhesDiv.appendChild(el('div', { className: 'carrinho-item-subinfo' },
+                    el('strong', { text: 'Tamanho:' }),
+                    document.createTextNode(` ${item.tamanho}`)
                 ));
             }
 
@@ -1572,12 +1833,24 @@ document.addEventListener('DOMContentLoaded', () => {
             const item = carrinho[chave];
             const subtotalItem = item.qtd * item.preco;
             mensagem += `▪️ *${item.qtd}x* ${item.nome} - R$ ${subtotalItem.toFixed(2).replace('.', ',')}\n`;
+            
+            // Sabores (para produtos com sabores próprios)
+            if (item.sabores && item.sabores.length > 0) {
+                const saboresList = item.sabores.map(s => `${s.nome}${s.acrescimo > 0 ? ` (+R$ ${parseFloat(s.acrescimo).toFixed(2).replace('.', ',')})` : ''}`).join(', ');
+                mensagem += `   ↳ *Sabores:* ${saboresList}\n`;
+            }
+            
+            // Adicionais
             if (item.adicionais && item.adicionais.length > 0) {
                 const addList = item.adicionais.map(a => `${a.nome} (+R$ ${parseFloat(a.preco).toFixed(2).replace('.', ',')})`).join(', ');
                 mensagem += `   ↳ *Adicionais:* ${addList}\n`;
             }
             if (item.observacao) {
                 mensagem += `   ↳ *Obs:* ${item.observacao}\n`;
+            }
+            // Tamanho (para batatas)
+            if (item.tamanho) {
+                mensagem += `   ↳ *Tamanho:* ${item.tamanho}\n`;
             }
 
             itensPedido.push({
@@ -1586,7 +1859,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 qtd: item.qtd,
                 precoUnit: Number(item.preco.toFixed(2)),
                 subtotal: Number(subtotalItem.toFixed(2)),
+                sabores: (item.sabores || []).map(s => ({ nome: s.nome, acrescimo: Number(parseFloat(s.acrescimo || 0).toFixed(2)) })),
                 adicionais: (item.adicionais || []).map(a => ({ nome: a.nome, preco: Number(parseFloat(a.preco).toFixed(2)) })),
+                tamanho: item.tamanho || null,
                 observacao: item.observacao || ''
             });
         }
@@ -1899,7 +2174,7 @@ document.addEventListener('DOMContentLoaded', () => {
 window.lojaAbertaParaPedidos = true;
 
 function monitorarStatusLoja() {
-    if (typeof firebase === 'undefined') {return;}
+    if (!firebaseDisponivel()) {return;}
     firebase.database().ref('configuracoes/statusLoja').on('value', (snapshot) => {
         const val = snapshot.val();
         const estaAberta = val !== false;
@@ -1988,7 +2263,7 @@ function aplicarIdentidadeVisual(identidade = {}) {
 
 function monitorarIdentidadeVisual() {
     aplicarIdentidadeVisual();
-    if (typeof firebase === 'undefined') {return;}
+    if (!firebaseDisponivel()) {return;}
     firebase.database().ref('configuracoes/visual').on('value', snapshot => {
         aplicarIdentidadeVisual(snapshot.val() || {});
     });
@@ -1997,7 +2272,7 @@ monitorarIdentidadeVisual();
 
 // Dados do restaurante definidos no painel: WhatsApp, nome, horário e mensagem final
 function monitorarDadosRestaurante() {
-    if (typeof firebase === 'undefined') {return;}
+    if (!firebaseDisponivel()) {return;}
     firebase.database().ref('configuracoes/restaurante').on('value', (snapshot) => {
         const dados = snapshot.val() || {};
         if (/^[0-9]{12,13}$/.test(dados.whatsapp || '')) {NUMERO_WHATSAPP_LOJA = dados.whatsapp;}
@@ -2020,10 +2295,6 @@ monitorarDadosRestaurante();
 // As regras do banco (database.rules.json) bloqueiam qualquer gravação
 // de quem não é admin, mesmo que alguém abra o painel pelo console.
 // ==========================================================================
-
-let adminAutorizado = false;
-let refPedidosAdmin = null;
-let pedidosAdmin = [];
 
 // Mensagem padrão quando uma gravação é recusada
 function erroGravacao(err) {

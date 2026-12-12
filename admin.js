@@ -27,6 +27,7 @@ const estado = {
   impressos: new Set(),         // ids já impressos automaticamente
   fotoProduto: '',
   saboresRecemCriados: new Set(),
+  saboresProdutoRecemCriados: new Set(), // para sabores do produto (não combo)
   prefs: { colunas: 32, auto: false, ...lerLocal(CHAVE_PREFS, {}) },
   // Paginação de clientes
   clientesPaginacao: {
@@ -579,10 +580,16 @@ function renderSelectCategoria() {
 function ajustarCamposProduto() {
   const tipo = estado.categorias[$('prod-categoria').value]?.tipo || 'simples';
   const ehCombo = tipo === 'combos';
-  $('grupo-preco-g').hidden = tipo !== 'batatas';
+  const ehBatatas = tipo === 'batatas';
+  const ehSimples = tipo === 'simples';
+  // Sabores do produto aparecem para batatas e simples (não combos)
+  const mostraSaboresProduto = ehBatatas || ehSimples;
+
+  $('grupo-preco-g').hidden = !ehBatatas;
   $('grupo-sabores').hidden = !ehCombo;
   $('grupo-sabores-combo').hidden = !ehCombo;
-  $('rotulo-preco-m').textContent = tipo === 'batatas' ? 'Preço M (R$)' : 'Preço (R$)';
+  $('grupo-sabores-produto').hidden = !mostraSaboresProduto;
+  $('rotulo-preco-m').textContent = ehBatatas ? 'Preço M (R$)' : 'Preço (R$)';
 }
 $('prod-categoria').addEventListener('change', ajustarCamposProduto);
 
@@ -653,6 +660,223 @@ function renderSaboresComboCheckboxes(idsSelecionados = null) {
   }));
 }
 
+// ==========================================================================
+// SABORES DO PRODUTO (para produtos tipo batatas/simples - não combos)
+// ==========================================================================
+
+// Obtém os sabores do produto atual do estado (carregados do Firebase via listener)
+function obterSaboresDoProduto(produtoId) {
+  const produto = estado.produtos[produtoId];
+  if (!produto || !produto.sabores) {return [];}
+  return Object.entries(produto.sabores)
+    .filter(([, s]) => s && s.nome)
+    .map(([id, s]) => ({ id, nome: s.nome, acrescimo: s.acrescimo ?? 0, ativo: s.ativo !== false, ordem: s.ordem ?? 0 }))
+    .sort((a, b) => a.ordem - b.ordem || String(a.nome).localeCompare(String(b.nome), 'pt-BR'));
+}
+
+// Renderiza a lista de sabores do produto (com edição inline, reordenação, exclusão)
+function renderSaboresProduto(produtoId) {
+  const container = $('lista-sabores-produto');
+  if (!container) {return;}
+
+  const sabores = obterSaboresDoProduto(produtoId);
+
+  if (!sabores.length) {
+    container.replaceChildren(el('p', {
+      className: 'adm-dica',
+      text: 'Nenhum sabor cadastrado para este produto. Adicione o primeiro sabor acima.'
+    }));
+    return;
+  }
+
+  container.replaceChildren(...sabores.map((sabor, index) => {
+    const item = el('div', { className: 'adm-sabor-item-produto', 'data-sabor-id': sabor.id });
+
+    // Drag handle para reordenação
+    const dragHandle = el('span', { className: 'adm-sabor-drag', title: 'Arrastar para reordenar', text: '⋮⋮' });
+
+    // Nome do sabor (editável)
+    const inputNome = el('input', {
+      type: 'text',
+      className: 'adm-sabor-nome-input',
+      value: sabor.nome,
+      maxlength: 80,
+      'aria-label': `Nome do sabor ${index + 1}`
+    });
+    inputNome.addEventListener('blur', () => salvarEdicaoSaborProduto(produtoId, sabor.id, { nome: inputNome.value.trim() }));
+    inputNome.addEventListener('keydown', (e) => { if (e.key === 'Enter') {inputNome.blur();} });
+
+    // Acréscimo (editável)
+    const inputAcrescimo = el('input', {
+      type: 'number',
+      className: 'adm-sabor-acrescimo-input',
+      value: String(sabor.acrescimo ?? 0),
+      step: '0.01',
+      min: '0',
+      style: 'width: 90px;',
+      'aria-label': `Acréscimo do sabor ${sabor.nome}`
+    });
+    inputAcrescimo.addEventListener('blur', () => {
+      const val = parseFloat(inputAcrescimo.value) || 0;
+      inputAcrescimo.value = val.toFixed(2);
+      salvarEdicaoSaborProduto(produtoId, sabor.id, { acrescimo: val });
+    });
+
+    // Toggle ativo/esgotado
+    const checkboxAtivo = el('input', {
+      type: 'checkbox',
+      className: 'adm-sabor-ativo-check',
+      checked: sabor.ativo,
+      'aria-label': `${sabor.ativo ? 'Desativar' : 'Ativar'} sabor ${sabor.nome}`
+    });
+    checkboxAtivo.addEventListener('change', () => salvarEdicaoSaborProduto(produtoId, sabor.id, { ativo: checkboxAtivo.checked }));
+
+    const labelAtivo = el('label', { className: 'adm-check adm-sabor-ativo-label' },
+      checkboxAtivo,
+      el('span', { text: sabor.ativo ? 'Disponível' : 'Esgotado' }));
+
+    // Botão excluir
+    const btnExcluir = el('button', {
+      type: 'button',
+      className: 'adm-sabor-btn perigo',
+      text: '✕',
+      title: `Excluir sabor "${sabor.nome}"`,
+      'aria-label': `Excluir sabor ${sabor.nome}`,
+      onclick: () => confirm(`Excluir o sabor "${sabor.nome}"?`)
+        && gravar(btnExcluir, () => remove(ref(db, `produtos/${produtoId}/sabores/${sabor.id}`)), 'Sabor excluído.')
+    });
+
+    item.append(dragHandle, inputNome, el('span', { className: 'adm-sabor-acrescimo-label', text: '+R$' }), inputAcrescimo, labelAtivo, btnExcluir);
+    return item;
+  }));
+
+  // Inicializa drag-and-drop para reordenação
+  inicializarDragDropSaboresProduto(produtoId);
+}
+
+async function salvarEdicaoSaborProduto(produtoId, saborId, campos) {
+  const updates = {};
+  Object.entries(campos).forEach(([chave, valor]) => {
+    updates[`produtos/${produtoId}/sabores/${saborId}/${chave}`] = valor;
+  });
+  try {
+    await update(ref(db), updates);
+  } catch (erro) {
+    toast('Erro ao salvar sabor: ' + traduzirErroBanco(erro), 'erro');
+    // Re-render para voltar ao estado anterior
+    renderSaboresProduto(produtoId);
+  }
+}
+
+// Drag & Drop para reordenar sabores do produto
+function inicializarDragDropSaboresProduto(produtoId) {
+  const container = $('lista-sabores-produto');
+  if (!container) {return;}
+
+  let itemArrastrado = null;
+
+  container.querySelectorAll('.adm-sabor-item-produto').forEach(item => {
+    item.draggable = true;
+
+    item.addEventListener('dragstart', (e) => {
+      itemArrastrado = item;
+      item.classList.add('arrastando');
+      e.dataTransfer.effectAllowed = 'move';
+    });
+
+    item.addEventListener('dragend', () => {
+      item.classList.remove('arrastando');
+      itemArrastrado = null;
+    });
+
+    item.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      const alvo = e.target.closest('.adm-sabor-item-produto');
+      if (alvo && alvo !== itemArrastrado) {
+        const rect = alvo.getBoundingClientRect();
+        const meio = rect.top + rect.height / 2;
+        if (e.clientY < meio) {
+          alvo.parentNode.insertBefore(itemArrastrado, alvo);
+        } else {
+          alvo.parentNode.insertBefore(itemArrastrado, alvo.nextSibling);
+        }
+      }
+    });
+
+    item.addEventListener('drop', async (e) => {
+      e.preventDefault();
+      if (!itemArrastrado) {return;}
+
+      // Coleta a nova ordem
+      const itens = Array.from(container.querySelectorAll('.adm-sabor-item-produto'));
+      const updates = {};
+      itens.forEach((it, idx) => {
+        const sid = it.dataset.saborId;
+        if (sid) {updates[`produtos/${produtoId}/sabores/${sid}/ordem`] = idx;}
+      });
+
+      try {
+        await update(ref(db), updates);
+        toast('Ordem dos sabores atualizada!');
+      } catch (erro) {
+        toast('Erro ao reordenar: ' + traduzirErroBanco(erro), 'erro');
+        renderSaboresProduto(produtoId); // volta ao estado anterior
+      }
+    });
+  });
+}
+
+async function adicionarNovoSaborProduto() {
+  const produtoId = $('prod-id').value;
+  if (!produtoId) {return toast('Salve o produto primeiro antes de adicionar sabores.', 'erro');}
+
+  const campoNome = $('novo-sabor-produto-nome');
+  const campoAcrescimo = $('novo-sabor-produto-acrescimo');
+  const campoAtivo = $('novo-sabor-produto-ativo');
+  const botao = $('btn-adicionar-sabor-produto');
+
+  const nome = campoNome?.value.trim() || '';
+  const acrescimo = parseFloat(campoAcrescimo?.value) || 0;
+  const ativo = campoAtivo?.checked !== false;
+
+  if (!nome) {return toast('Digite o nome do sabor.', 'erro');}
+  if (acrescimo < 0) {return toast('O acréscimo não pode ser negativo.', 'erro');}
+
+  // Verifica duplicata no produto atual
+  const saboresAtuais = obterSaboresDoProduto(produtoId);
+  if (saboresAtuais.some(s => s.nome.toLowerCase() === nome.toLowerCase())) {
+    return toast('Já existe um sabor com esse nome neste produto.', 'erro');
+  }
+
+  const novoId = push(ref(db, `produtos/${produtoId}/sabores`)).key;
+  estado.saboresProdutoRecemCriados.add(novoId);
+
+  const ordem = saboresAtuais.length; // adiciona no final
+  const ok = await gravar(botao, () => set(ref(db, `produtos/${produtoId}/sabores/${novoId}`), {
+    nome, acrescimo, ativo, ordem
+  }), 'Sabor adicionado!');
+
+  if (ok) {
+    campoNome.value = '';
+    campoAcrescimo.value = '0';
+    campoAtivo.checked = true;
+    campoNome.focus();
+  } else {
+    estado.saboresProdutoRecemCriados.delete(novoId);
+  }
+}
+
+$('btn-adicionar-sabor-produto')?.addEventListener('click', adicionarNovoSaborProduto);
+['novo-sabor-produto-nome', 'novo-sabor-produto-acrescimo'].forEach(id => {
+  $(id)?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      adicionarNovoSaborProduto();
+    }
+  });
+});
+
 async function adicionarNovoSaborCombo() {
   const campoNome = $('novo-sabor-nome');
   const campoDesc = $('novo-sabor-desc');
@@ -713,11 +937,14 @@ function limparFormProduto() {
   $('prod-id').value = '';
   $('prod-sabores').value = '2';
   $('prod-disponivel').checked = true;
+  $('prod-sabor-obrigatorio').checked = false;
+  $('prod-sabor-max-escolhas').value = '1';
   $('prod-preview').hidden = true;
   estado.fotoProduto = '';
   $('titulo-produto').textContent = 'Novo produto';
   $('btn-cancelar-produto').hidden = true;
   renderSaboresComboCheckboxes([]);
+  renderSaboresProduto(''); // limpa lista de sabores do produto
   ajustarCamposProduto();
 }
 $('btn-cancelar-produto').addEventListener('click', limparFormProduto);
@@ -734,13 +961,16 @@ function editarProduto(id) {
   $('prod-sabores').value = qtdSalva;
   $('prod-disponivel').checked = p.disponivel !== false;
   $('prod-destaque').checked = !!p.destaque;
+  // Configurações de sabores do produto
+  $('prod-sabor-obrigatorio').checked = p.configSabores?.obrigatorio === true;
+  $('prod-sabor-max-escolhas').value = String(p.configSabores?.maxEscolhas ?? 1);
   estado.fotoProduto = p.foto || '';
   $('prod-preview').src = estado.fotoProduto;
   $('prod-preview').hidden = !estado.fotoProduto;
   $('titulo-produto').textContent = 'Editar produto';
   $('btn-cancelar-produto').hidden = false;
 
-  // Marca apenas os sabores salvos anteriormente em saboresPermitidos.
+  // Marca apenas os sabores salvos anteriormente em saboresPermitidos (combos).
   const temSaboresPermitidos = Array.isArray(p.saboresPermitidos)
     || (p.saboresPermitidos && typeof p.saboresPermitidos === 'object');
   const saboresSalvos = Array.isArray(p.saboresPermitidos)
@@ -749,6 +979,9 @@ function editarProduto(id) {
       ? Object.values(p.saboresPermitidos)
       : obterSaboresCadastrados().filter(sabor => sabor.disponivel).map(sabor => sabor.id));
   renderSaboresComboCheckboxes(saboresSalvos);
+
+  // Renderiza sabores do produto (batatas/simples)
+  renderSaboresProduto(id);
 
   ajustarCamposProduto();
   $('form-produto').scrollIntoView({ behavior: 'smooth' });
@@ -767,9 +1000,17 @@ $('form-produto').addEventListener('submit', async (e) => {
 
   const tipoCategoria = estado.categorias[categoria]?.tipo || 'simples';
   const ehCombo = tipoCategoria === 'combos';
+  const ehBatatas = tipoCategoria === 'batatas';
+  const ehSimples = tipoCategoria === 'simples';
+  const mostraSaboresProduto = ehBatatas || ehSimples;
+
   const quantidadeSabores = parseInt($('prod-sabores').value, 10) === 1 ? 1 : 2;
   const saboresPermitidos = Array.from(document.querySelectorAll('#lista-sabores-combo input[type="checkbox"]:checked'))
     .map(cb => cb.value);
+
+  // Configurações de sabores do produto
+  const saborObrigatorio = $('prod-sabor-obrigatorio').checked;
+  const maxEscolhas = parseInt($('prod-sabor-max-escolhas').value, 10) || 1;
 
   if (ehCombo) {
     if (saboresPermitidos.length === 0) {
@@ -777,6 +1018,18 @@ $('form-produto').addEventListener('submit', async (e) => {
     }
     if (quantidadeSabores === 2 && saboresPermitidos.length < 2) {
       return toast('Para combo com 2 sabores, marque pelo menos 2 sabores disponíveis.', 'erro');
+    }
+  }
+
+  // Validações de sabores do produto
+  if (mostraSaboresProduto) {
+    const saboresProduto = obterSaboresDoProduto($('prod-id').value);
+    const saboresAtivos = saboresProduto.filter(s => s.ativo);
+    if (saborObrigatorio && saboresAtivos.length === 0) {
+      return toast('Produto com sabor obrigatório precisa ter pelo menos 1 sabor ativo.', 'erro');
+    }
+    if (maxEscolhas > saboresAtivos.length) {
+      return toast(`Máximo de escolhas (${maxEscolhas}) não pode exceder sabores ativos (${saboresAtivos.length}).`, 'erro');
     }
   }
 
@@ -788,6 +1041,7 @@ $('form-produto').addEventListener('submit', async (e) => {
     quantidadeSabores: ehCombo ? quantidadeSabores : null,
     qtdSabores: ehCombo ? quantidadeSabores : 2,
     saboresPermitidos: ehCombo ? saboresPermitidos : null,
+    configSabores: mostraSaboresProduto ? { obrigatorio: saborObrigatorio, maxEscolhas } : null,
     disponivel: $('prod-disponivel').checked,
     destaque: $('prod-destaque').checked
   };
@@ -796,10 +1050,18 @@ $('form-produto').addEventListener('submit', async (e) => {
 
 function linhaProduto([id, p]) {
   const foto = el('img', { src: p.foto || '', alt: '', loading: 'lazy' });
+  // Indicador de sabores do produto
+  let badgeSabores = null;
+  if (p.sabores && Object.keys(p.sabores).length > 0) {
+    const qtd = Object.values(p.sabores).filter(s => s && s.nome).length;
+    const qtdAtivos = Object.values(p.sabores).filter(s => s && s.nome && s.ativo !== false).length;
+    badgeSabores = el('span', { className: 'adm-badge-sabores', title: `${qtdAtivos} ativo(s) de ${qtd} sabor(es)` }, `🍽️ ${qtd}`);
+  }
   return el('article', { className: 'adm-item' }, foto,
     el('div', { className: 'adm-item-info' },
       el('strong', { text: p.nome }),
-      el('small', { text: `${nomeCategoria(p.categoria)} • ${formatarPreco(p.precoM)}${p.disponivel === false ? ' • INDISPONÍVEL' : ''}` })),
+      el('small', { text: `${nomeCategoria(p.categoria)} • ${formatarPreco(p.precoM)}${p.disponivel === false ? ' • INDISPONÍVEL' : ''}` }),
+      badgeSabores),
     el('div', { className: 'adm-acoes' },
       botaoAcao(p.disponivel === false ? 'Ativar' : 'Pausar', (b) =>
         gravar(b, () => set(ref(db, `produtos/${id}/disponivel`), p.disponivel === false), 'Disponibilidade atualizada.')),
