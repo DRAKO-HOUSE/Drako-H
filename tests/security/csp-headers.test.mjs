@@ -26,6 +26,8 @@ test('CSP Headers: vercel.json should have Content-Security-Policy header', () =
   // Should allow self and gstatic for Firebase
   assert.ok(cspValue.includes("'self'"), 'CSP should allow self');
   assert.ok(cspValue.includes('gstatic.com'), 'CSP should allow gstatic.com for Firebase');
+  assert.ok(cspValue.includes('wss://drako-house-default-rtdb.firebaseio.com'),
+    'CSP should allow the Firebase Realtime Database WebSocket');
   
   // Should NOT have unsafe-inline for scripts (inline scripts moved to modules)
   // Note: unsafe-inline may be present for styles, but script-src should not have it
