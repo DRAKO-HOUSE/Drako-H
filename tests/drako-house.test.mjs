@@ -324,6 +324,12 @@ function criarAmbienteDom(htmlInicial = '') {
     documentElement: raiz,
     body: raiz.querySelector('body') || raiz,
     createElement: (tag) => new ElementoMock(tag),
+    createTextNode: (text) => {
+      const no = new ElementoMock('#text');
+      no._textContent = text === undefined || text === null ? '' : String(text);
+      no.nodeType = 3;
+      return no;
+    },
     getElementById: (id) => coletarDescendentes(raiz).find(e => e.id === id) || null,
     querySelector: (sel) => raiz.querySelector(sel),
     querySelectorAll: (sel) => raiz.querySelectorAll(sel),

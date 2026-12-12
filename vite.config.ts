@@ -26,6 +26,8 @@ export default defineConfig({
     viteStaticCopy({
       targets: [
         { src: 'assets/*', dest: 'assets' },
+        { src: '*.js', dest: '' },
+        { src: '*.css', dest: '' },
         { src: 'firebase-messaging-sw.js', dest: '' },
         { src: 'manifest-admin.json', dest: '' },
         { src: 'vercel.json', dest: '' },

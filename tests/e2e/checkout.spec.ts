@@ -9,7 +9,7 @@ test.describe('Checkout e Finalização', () => {
   test('deve abrir modal do carrinho e mostrar formulário de checkout', async ({ page }) => {
     // Adiciona item ao carrinho
     await page.waitForSelector('.item-produto', { timeout: 10000 });
-    const primeiroProduto = page.locator('.item-produto').first();
+    const primeiroProduto = page.locator('.item-produto[data-categoria="bebidas"]').first();
     const btnAdicionar = primeiroProduto.locator('.btn-card-adicionar').first();
     await btnAdicionar.click();
     
@@ -24,7 +24,7 @@ test.describe('Checkout e Finalização', () => {
 
   test('deve preencher dados do cliente no checkout', async ({ page }) => {
     await page.waitForSelector('.item-produto', { timeout: 10000 });
-    const primeiroProduto = page.locator('.item-produto').first();
+    const primeiroProduto = page.locator('.item-produto[data-categoria="bebidas"]').first();
     await primeiroProduto.locator('.btn-card-adicionar').first().click();
     
     await page.locator('#barra-carrinho-flutuante').click();
@@ -51,7 +51,7 @@ test.describe('Checkout e Finalização', () => {
 
   test('deve validar telefone obrigatório ao tentar enviar', async ({ page }) => {
     await page.waitForSelector('.item-produto', { timeout: 10000 });
-    const primeiroProduto = page.locator('.item-produto').first();
+    const primeiroProduto = page.locator('.item-produto[data-categoria="bebidas"]').first();
     await primeiroProduto.locator('.btn-card-adicionar').first().click();
     
     await page.locator('#barra-carrinho-flutuante').click();

@@ -25,7 +25,7 @@ test.describe('Carrinho de Compras', () => {
   test('deve abrir modal do carrinho', async ({ page }) => {
     // Adiciona um item primeiro
     await page.waitForSelector('.item-produto', { timeout: 10000 });
-    const primeiroProduto = page.locator('.item-produto').first();
+    const primeiroProduto = page.locator('.item-produto[data-categoria="bebidas"]').first();
     const btnAdicionar = primeiroProduto.locator('.btn-card-adicionar').first();
     await btnAdicionar.click();
     
@@ -37,7 +37,7 @@ test.describe('Carrinho de Compras', () => {
 
   test('deve mostrar total no carrinho', async ({ page }) => {
     await page.waitForSelector('.item-produto', { timeout: 10000 });
-    const primeiroProduto = page.locator('.item-produto').first();
+    const primeiroProduto = page.locator('.item-produto[data-categoria="bebidas"]').first();
     const btnAdicionar = primeiroProduto.locator('.btn-card-adicionar').first();
     await btnAdicionar.click();
     
