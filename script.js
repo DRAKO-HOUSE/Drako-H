@@ -236,6 +236,8 @@ function mostrarToast(mensagem, tipo = 'ok') {
 // 2. CARDÁPIO DO CLIENTE
 // ==========================================================================
 document.addEventListener('DOMContentLoaded', () => {
+    monitorarStatusLoja();
+
     // Estado Global da Aplicação
     let totalItens = 0;
     let precoTotalProdutos = 0.0;
@@ -1569,7 +1571,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (botao) {
-            botao.disabled = minimo > 0 && !atingiu;
+            botao.disabled = !window.lojaAbertaParaPedidos || (minimo > 0 && !atingiu);
             botao.setAttribute('aria-disabled', botao.disabled ? 'true' : 'false');
         }
     }
@@ -2213,8 +2215,6 @@ function monitorarStatusLoja() {
         }
     });
 }
-monitorarStatusLoja();
-
 // --- Identidade Visual (Cores & Branding) ---
 
 const IDENTIDADE_VISUAL_PADRAO = {

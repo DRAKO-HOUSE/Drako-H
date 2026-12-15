@@ -823,7 +823,7 @@ test('Admin: cria novos sabores para combos, valida regras de saboresPermitidos,
 // 3. TESTES DE INTEGRAÇÃO DO SITE DO CLIENTE (script.js REAL)
 // ============================================================================
 
-async function iniciarClienteTeste(banco, storage = criarStorageMemoria()) {
+async function iniciarClienteTeste(banco, storage = criarStorageMemoria(), firebaseInicializadoDepois = false) {
   const doc = criarAmbienteDom(lerArquivo('index.html'));
   const alertas = [];
   const urlsAbertas = [];
@@ -839,7 +839,7 @@ async function iniciarClienteTeste(banco, storage = criarStorageMemoria()) {
     alert: (msg) => alertas.push(String(msg)),
     fetch: async () => ({ ok: true }),
     firebase: {
-      apps: [{}],
+      apps: firebaseInicializadoDepois ? [] : [{}],
       database: () => ({
         ref: (caminho) => banco.criarRef(caminho)
       })
@@ -851,11 +851,33 @@ async function iniciarClienteTeste(banco, storage = criarStorageMemoria()) {
 
   const scriptFonte = lerArquivo('script.js');
   vm.runInNewContext(scriptFonte, contexto, { filename: 'script.js' });
+  if (firebaseInicializadoDepois) {contexto.firebase.apps.push({});}
   await doc.disparar('DOMContentLoaded');
   await new Promise(r => setTimeout(r, 20));
 
   return { contexto, doc, storage, alertas, urlsAbertas };
 }
+
+test('Cliente: acompanha abertura e fechamento da loja após inicialização do Firebase', async () => {
+  const banco = criarBancoMemoria({ configuracoes: { statusLoja: false } });
+  const { contexto, doc } = await iniciarClienteTeste(banco, criarStorageMemoria(), true);
+  const overlay = doc.getElementById('overlay-fechado');
+  const botaoFinalizar = doc.getElementById('btn-finalizar');
+
+  assert.equal(contexto.lojaAbertaParaPedidos, false);
+  assert.equal(overlay.style.display, 'flex');
+  assert.equal(botaoFinalizar.disabled, true);
+
+  await banco.criarRef('configuracoes/statusLoja').set(true);
+  assert.equal(contexto.lojaAbertaParaPedidos, true);
+  assert.equal(overlay.style.display, 'none');
+  assert.equal(botaoFinalizar.disabled, false);
+
+  await banco.criarRef('configuracoes/statusLoja').set(false);
+  assert.equal(contexto.lojaAbertaParaPedidos, false);
+  assert.equal(overlay.style.display, 'flex');
+  assert.equal(botaoFinalizar.disabled, true);
+});
 
 test('Cliente: exibe somente sabores permitidos do combo, respeita quantidade, compatibiliza combos antigos e integra com WhatsApp e clientes', async () => {
   const banco = criarBancoMemoria({

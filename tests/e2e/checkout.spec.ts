@@ -4,6 +4,7 @@ test.describe('Checkout e Finalização', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
+    await page.addStyleTag({ content: '#overlay-fechado { display: none !important; }' });
   });
 
   test('deve abrir modal do carrinho e mostrar formulário de checkout', async ({ page }) => {
