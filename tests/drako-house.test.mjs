@@ -500,7 +500,7 @@ test('HTML: admin.html e index.html possuem todos os IDs obrigatórios das novas
     'modal-combo-sabores', 'modal-combo-titulo', 'modal-combo-descricao',
     'combo-sabores-opcoes', 'btn-confirmar-combo', 'nome-cliente', 'telefone-cliente',
     'endereco-cliente', 'numero-casa', 'bairro', 'bairro-texto', 'ponto-referencia',
-    'endereco-salvo-box', 'campos-endereco-detalhe', 'btn-finalizar', 'lista-itens-carrinho'
+    'endereco-salvo-box', 'campos-endereco-detalhe', 'btn-visualizar-cardapio', 'btn-finalizar', 'lista-itens-carrinho'
   ];
   for (const id of idsIndex) {
     assert.ok(indexHtml.includes(`id="${id}"`), `Falta id="${id}" em index.html`);
@@ -867,6 +867,10 @@ test('Cliente: acompanha abertura e fechamento da loja após inicialização do 
   assert.equal(contexto.lojaAbertaParaPedidos, false);
   assert.equal(overlay.style.display, 'flex');
   assert.equal(botaoFinalizar.disabled, true);
+
+  await doc.getElementById('btn-visualizar-cardapio').click();
+  assert.equal(overlay.style.display, 'none');
+  assert.equal(contexto.lojaAbertaParaPedidos, false);
 
   await banco.criarRef('configuracoes/statusLoja').set(true);
   assert.equal(contexto.lojaAbertaParaPedidos, true);

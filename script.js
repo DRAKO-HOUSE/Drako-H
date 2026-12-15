@@ -238,6 +238,12 @@ function mostrarToast(mensagem, tipo = 'ok') {
 document.addEventListener('DOMContentLoaded', () => {
     monitorarStatusLoja();
 
+    document.getElementById('btn-visualizar-cardapio')?.addEventListener('click', () => {
+        const overlay = document.getElementById('overlay-fechado');
+        if (overlay) {overlay.style.display = 'none';}
+        document.body.style.overflow = 'auto';
+    });
+
     // Estado Global da Aplicação
     let totalItens = 0;
     let precoTotalProdutos = 0.0;
