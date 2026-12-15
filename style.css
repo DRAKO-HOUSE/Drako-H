@@ -1509,6 +1509,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  text-decoration: none;
   transition: var(--transicao-suave);
 }
 

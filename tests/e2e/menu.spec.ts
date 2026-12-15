@@ -19,6 +19,13 @@ test.describe('Cardápio - Menu Principal', () => {
     await expect(page.locator('header.main-header h1')).toContainText('DRAKO HOUSE');
   });
 
+  test('deve abrir o painel pelo link Acessar o restaurante', async ({ page }) => {
+    await page.locator('#btn-abrir-admin').click();
+
+    await expect(page).toHaveURL(/admin\.html$/);
+    await expect(page.locator('#tela-login')).toBeVisible();
+  });
+
   test('deve exibir navegação de categorias', async ({ page }) => {
     await expect(page.locator('.menu-categorias')).toBeVisible();
     await expect(page.locator('#link-nav-destaques')).toBeVisible();
