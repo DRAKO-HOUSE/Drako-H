@@ -26,14 +26,30 @@ test.describe('Cardápio - Menu Principal', () => {
     await expect(page.locator('#tela-login')).toBeVisible();
   });
 
-  test('deve exibir navegação de categorias', async ({ page }) => {
+  test('deve exibir navegação somente para categorias com produtos ativos', async ({ page }) => {
+    await page.waitForSelector('.item-produto', { timeout: 10000 });
     await expect(page.locator('.menu-categorias')).toBeVisible();
-    await expect(page.locator('#link-nav-destaques')).toBeVisible();
+    const linksVisiveis = await page.locator('.menu-categorias a:visible')
+      .evaluateAll(links => links.map(link => link.getAttribute('href')));
+    expect(linksVisiveis.length).toBeGreaterThan(0);
+
+    for (const href of linksVisiveis) {
+      const secao = page.locator(href);
+      await expect(secao).toBeVisible();
+      await expect(secao.locator('.item-produto').first()).toBeVisible();
+    }
   });
 
-  test('deve exibir seção de destaques', async ({ page }) => {
-    await expect(page.locator('#destaques')).toBeVisible();
-    await expect(page.locator('.categoria-titulo-destaque')).toContainText('Destaques');
+  test('deve ocultar destaques quando não houver produtos ativos', async ({ page }) => {
+    await page.waitForSelector('.item-produto', { timeout: 10000 });
+    const qtdDestaques = await page.locator('#lista-destaques .item-produto').count();
+    if (qtdDestaques > 0) {
+      await expect(page.locator('#destaques')).toBeVisible();
+      await expect(page.locator('.categoria-titulo-destaque')).toContainText('Destaques');
+    } else {
+      await expect(page.locator('#destaques')).toBeHidden();
+      await expect(page.locator('#link-nav-destaques')).toBeHidden();
+    }
   });
 
   test('deve buscar produtos', async ({ page }) => {
