@@ -838,6 +838,7 @@ async function iniciarClienteTeste(banco, storage = criarStorageMemoria(), fireb
   const doc = criarAmbienteDom(lerArquivo('index.html'));
   const alertas = [];
   const urlsAbertas = [];
+  const ouvintesJanela = new Map();
   const usuarioTelefone = telefoneAutenticado
     ? { phoneNumber: telefoneAutenticado, getIdToken: async () => 'token-de-teste' }
     : null;
@@ -852,7 +853,7 @@ async function iniciarClienteTeste(banco, storage = criarStorageMemoria(), fireb
     window: null,
     document: doc,
     localStorage: storage,
-    navigator: {},
+    navigator: { onLine: true },
     console,
     Date, Math, JSON, Object, Array, Set, Map, Number, String, Boolean, RegExp, Promise, parseFloat, parseInt, isNaN, encodeURIComponent,
     setTimeout, clearTimeout,
@@ -884,7 +885,15 @@ async function iniciarClienteTeste(banco, storage = criarStorageMemoria(), fireb
     }
   };
   contexto.window = contexto;
-  contexto.addEventListener = () => {};
+  contexto.addEventListener = (tipo, callback) => {
+    if (!ouvintesJanela.has(tipo)) {ouvintesJanela.set(tipo, []);}
+    ouvintesJanela.get(tipo).push(callback);
+  };
+  contexto.dispararEventoJanela = async (tipo) => {
+    for (const callback of ouvintesJanela.get(tipo) || []) {
+      await callback({ type: tipo });
+    }
+  };
   contexto.open = (url) => { urlsAbertas.push(url); };
 
   const scriptFonte = lerArquivo('script.js');
@@ -968,6 +977,23 @@ test('Cliente: oculta categorias sem produtos ativos da página e da navegação
   assert.equal(doc.getElementById('pausada').style.display, 'none');
   assert.equal(linkPausado.style.display, 'none');
   assert.equal(doc.getElementById('cardapio-sem-produtos').hidden, true);
+});
+
+test('Cliente: mostra e remove o aviso de conexão ao receber eventos do navegador', async () => {
+  const { contexto, doc } = await iniciarClienteTeste(
+    criarBancoMemoria({ configuracoes: { statusLoja: true } })
+  );
+  const aviso = doc.getElementById('aviso-sem-conexao');
+
+  assert.equal(aviso.hidden, true);
+  contexto.navigator.onLine = false;
+  await contexto.dispararEventoJanela('offline');
+  assert.equal(aviso.hidden, false);
+  assert.match(aviso.textContent, /Sem conexão com a internet/);
+
+  contexto.navigator.onLine = true;
+  await contexto.dispararEventoJanela('online');
+  assert.equal(aviso.hidden, true);
 });
 
 test('Cliente: exibe somente sabores permitidos do combo, respeita quantidade, compatibiliza combos antigos e integra com WhatsApp e clientes', async () => {

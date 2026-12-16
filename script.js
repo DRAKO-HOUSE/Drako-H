@@ -241,6 +241,14 @@ function mostrarToast(mensagem, tipo = 'ok') {
 document.addEventListener('DOMContentLoaded', () => {
     monitorarStatusLoja();
 
+    const avisoConexao = document.getElementById('aviso-sem-conexao');
+    const atualizarAvisoConexao = () => {
+        if (avisoConexao) {avisoConexao.hidden = window.navigator?.onLine !== false;}
+    };
+    window.addEventListener('offline', atualizarAvisoConexao);
+    window.addEventListener('online', atualizarAvisoConexao);
+    atualizarAvisoConexao();
+
     document.getElementById('btn-visualizar-cardapio')?.addEventListener('click', () => {
         const overlay = document.getElementById('overlay-fechado');
         if (overlay) {overlay.style.display = 'none';}

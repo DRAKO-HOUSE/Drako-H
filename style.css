@@ -145,6 +145,27 @@ body {
 }
 
 /* Overlay Loja Fechada */
+.aviso-conexao {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 11001;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 8px;
+  width: 100%;
+  padding: 12px 16px;
+  background: #9f1d20;
+  color: #ffffff;
+  text-align: center;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.2);
+}
+
+.aviso-conexao[hidden] {
+  display: none;
+}
+
 #overlay-fechado {
   display: none;
   position: fixed;
