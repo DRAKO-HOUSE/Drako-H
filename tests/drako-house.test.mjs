@@ -509,6 +509,13 @@ test('HTML: admin.html e index.html possuem todos os IDs obrigatórios das novas
   }
 });
 
+test('Cliente: viewport permite zoom por gesto', () => {
+  const html = lerArquivo('index.html');
+  const viewport = html.match(/<meta name="viewport" content="([^"]+)"/)?.[1] || '';
+  assert.match(viewport, /width=device-width/);
+  assert.doesNotMatch(viewport, /maximum-scale|user-scalable\s*=\s*no/i);
+});
+
 test('Regras Firebase: database.rules.json valida sabores, combos, clientes e mantém regras antigas', () => {
   const regras = JSON.parse(lerArquivo('database.rules.json')).rules;
 
