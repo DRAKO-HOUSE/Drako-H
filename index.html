@@ -39,7 +39,7 @@
                     <span id="texto-status-loja">Aberto para Pedidos</span>
                 </div>
                 <!-- Atalho para "Meus pedidos": só aparece depois que o cliente faz o primeiro pedido -->
-                <button type="button" class="status-loja-pill btn-meus-pedidos-pill" id="btn-meus-pedidos-topo" onclick="abrirMeusPedidos()" style="display: none;">
+                <button type="button" class="status-loja-pill btn-meus-pedidos-pill" id="btn-meus-pedidos-topo" data-acao="abrir-meus-pedidos" style="display: none;">
                     📋 Meus pedidos
                 </button>
             </div>
@@ -57,8 +57,8 @@
                     <span class="busca-icone">
                         <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                     </span>
-                    <input type="text" id="campo-busca" placeholder="O que você quer pedir hoje?" autocomplete="off" oninput="filtrarCardapio(this.value)">
-                    <button id="btn-limpar-busca" class="btn-limpar-busca" onclick="limparBusca()" style="display:none;" aria-label="Limpar busca">✕</button>
+                    <input type="text" id="campo-busca" placeholder="O que você quer pedir hoje?" autocomplete="off" data-acao-input="filtrar-cardapio">
+                    <button id="btn-limpar-busca" class="btn-limpar-busca" data-acao="limpar-busca" style="display:none;" aria-label="Limpar busca">✕</button>
                 </div>
             </div>
         </div>
@@ -80,7 +80,7 @@
             <div class="busca-vazia-icone">🔍</div>
             <h3>Nenhum produto encontrado</h3>
             <p>Não encontramos nenhum item correspondente ao termo pesquisado.</p>
-            <button onclick="limparBusca()" class="btn-secundario">Ver cardápio completo</button>
+            <button data-acao="limpar-busca" class="btn-secundario">Ver cardápio completo</button>
         </div>
 
         <!-- Seção: Destaques -->
@@ -90,13 +90,13 @@
                 <span class="categoria-contador" id="contador-destaques">Especiais</span>
             </div>
             <div class="carrossel-wrapper">
-                <button class="btn-scroll-nav prev" onclick="rolarCarrossel('lista-destaques', -1)" aria-label="Rolar para a esquerda">
+                <button class="btn-scroll-nav prev" data-acao="rolar-carrossel" data-lista="lista-destaques" data-direcao="-1" aria-label="Rolar para a esquerda">
                     <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
                 </button>
                 <div class="cardapio" id="lista-destaques">
                     <!-- Cards dinâmicos inseridos via script.js -->
                 </div>
-                <button class="btn-scroll-nav next" onclick="rolarCarrossel('lista-destaques', 1)" aria-label="Rolar para a direita">
+                <button class="btn-scroll-nav next" data-acao="rolar-carrossel" data-lista="lista-destaques" data-direcao="1" aria-label="Rolar para a direita">
                     <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
                 </button>
             </div>
@@ -114,7 +114,7 @@
         <p style="font-size: 0.8rem; margin-top: 4px;">Sua dose diária de felicidade em cada mordida.</p>
         <p id="horario-funcionamento" style="font-size: 0.8rem; margin-top: 4px;" hidden></p>
         <div class="rodape-botoes">
-            <button class="btn-acesso-admin" id="btn-rodape-meus-pedidos" onclick="abrirMeusPedidos()" title="Ver o histórico dos seus pedidos">
+            <button class="btn-acesso-admin" id="btn-rodape-meus-pedidos" data-acao="abrir-meus-pedidos" title="Ver o histórico dos seus pedidos">
                 <span>📋 Meus pedidos</span>
             </button>
             <a class="btn-acesso-admin" id="btn-abrir-admin" href="admin.html" title="Acessar o painel do restaurante">
@@ -124,7 +124,7 @@
     </footer>
 
     <!-- Barra Flutuante de Carrinho (Padrão iFood / Delivery Apps) -->
-    <div id="barra-carrinho-flutuante" class="barra-carrinho-flutuante" onclick="abrirModalCarrinho()" style="display: none;">
+    <div id="barra-carrinho-flutuante" class="barra-carrinho-flutuante" data-acao="abrir-modal-carrinho" style="display: none;">
         <div class="carrinho-flutuante-info">
             <div class="carrinho-flutuante-badge">
                 🛒
@@ -135,7 +135,7 @@
                 <span class="carrinho-flutuante-valor">R$ <span id="preco-total-flutuante">0,00</span></span>
             </div>
         </div>
-        <button class="carrinho-flutuante-btn" onclick="event.stopPropagation(); abrirModalCarrinho();">
+        <button class="carrinho-flutuante-btn">
             <span>Ver Sacola</span>
             <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
         </button>
@@ -146,7 +146,7 @@
         <div class="modal-container">
             <div class="modal-header">
                 <h3 id="custom-modal-titulo">Personalizar Produto</h3>
-                <button class="modal-btn-fechar" onclick="fecharModalCustomizacao()" aria-label="Fechar">✕</button>
+                <button class="modal-btn-fechar" data-acao="fechar-modal-customizacao" aria-label="Fechar">✕</button>
             </div>
             <div class="modal-corpo">
                 <img id="custom-prod-img" src="" alt="Produto" class="custom-prod-banner">
@@ -188,11 +188,11 @@
             <div class="modal-rodape">
                 <div class="custom-rodape-acoes">
                     <div class="custom-qtd-control">
-                        <button type="button" onclick="alterarQtdCustomizacao(-1)">-</button>
+                        <button type="button" data-acao="alterar-qtd-customizacao" data-delta="-1">-</button>
                         <span id="custom-qtd-numero" class="custom-qtd-numero">1</span>
-                        <button type="button" onclick="alterarQtdCustomizacao(1)">+</button>
+                        <button type="button" data-acao="alterar-qtd-customizacao" data-delta="1">+</button>
                     </div>
-                    <button id="btn-adicionar-customizado" class="btn-confirmar-adicao" onclick="adicionarItemCustomizadoAoCarrinho()">
+                    <button id="btn-adicionar-customizado" class="btn-confirmar-adicao" data-acao="adicionar-item-customizado">
                         <span>Adicionar ao Pedido</span>
                         <span id="custom-total-botao">R$ 0,00</span>
                     </button>
@@ -209,13 +209,13 @@
                     <h3 id="modal-combo-titulo">Escolha os Sabores</h3>
                     <p id="modal-combo-descricao" style="font-size: 0.82rem; color: #666; margin-top: 2px;">Selecione os sabores desejados.</p>
                 </div>
-                <button class="modal-btn-fechar" onclick="fecharModalSabores()" aria-label="Fechar">✕</button>
+                <button class="modal-btn-fechar" data-acao="fechar-modal-sabores" aria-label="Fechar">✕</button>
             </div>
             <div class="modal-corpo" id="combo-sabores-opcoes">
                 <!-- Opções dinâmicas de batatas -->
             </div>
             <div class="modal-rodape">
-                <button id="btn-confirmar-combo" class="btn-confirmar-adicao" style="width: 100%; justify-content: center;">
+                <button id="btn-confirmar-combo" class="btn-confirmar-adicao" data-acao="confirmar-combo" style="width: 100%; justify-content: center;">
                     Confirmar Seleção
                 </button>
             </div>
@@ -230,13 +230,13 @@
                     <h3 id="modal-produto-sabor-titulo">Escolha o Sabor</h3>
                     <p id="modal-produto-sabor-descricao" style="font-size: 0.82rem; color: #666; margin-top: 2px;">Selecione o(s) sabor(es) desejado(s).</p>
                 </div>
-                <button class="modal-btn-fechar" onclick="fecharModalProdutoSabores()" aria-label="Fechar">✕</button>
+                <button class="modal-btn-fechar" data-acao="fechar-modal-produto-sabores" aria-label="Fechar">✕</button>
             </div>
             <div class="modal-corpo" id="produto-sabores-opcoes">
                 <!-- Opções dinâmicas de sabores do produto -->
             </div>
             <div class="modal-rodape">
-                <button id="btn-confirmar-produto-sabor" class="btn-confirmar-adicao" style="width: 100%; justify-content: center;">
+                <button id="btn-confirmar-produto-sabor" class="btn-confirmar-adicao" data-acao="confirmar-produto-sabor" style="width: 100%; justify-content: center;">
                     Adicionar ao Pedido
                 </button>
             </div>
@@ -251,7 +251,7 @@
                     <span style="font-size: 1.3rem;">🛒</span>
                     <h3>Sua Sacola</h3>
                 </div>
-                <button class="modal-btn-fechar" onclick="fecharModalCarrinho()" aria-label="Fechar">✕</button>
+                <button class="modal-btn-fechar" data-acao="fechar-modal-carrinho" aria-label="Fechar">✕</button>
             </div>
 
             <div class="modal-corpo">
@@ -265,16 +265,16 @@
 
                     <!-- Segmented Control: Entrega vs Retirada -->
                     <div class="tipo-entrega-tabs">
-                        <button type="button" id="tab-tipo-entrega" class="tipo-entrega-btn ativo" onclick="selecionarTipoEntrega('entrega')">
+                        <button type="button" id="tab-tipo-entrega" class="tipo-entrega-btn ativo" data-acao="selecionar-tipo-entrega" data-tipo="entrega">
                             <span>🛵 Entrega</span>
                         </button>
-                        <button type="button" id="tab-tipo-retirada" class="tipo-entrega-btn" onclick="selecionarTipoEntrega('retirada')">
+                        <button type="button" id="tab-tipo-retirada" class="tipo-entrega-btn" data-acao="selecionar-tipo-entrega" data-tipo="retirada">
                             <span>🏬 Retirada</span>
                         </button>
                     </div>
 
                     <!-- Select oculto para preservar compatibilidade com funções antigas -->
-                    <select id="retirada ou entrega" onchange="mostrarCamposEntrega()" style="display: none;">
+                    <select id="retirada ou entrega" data-acao-change="mostrar-campos-entrega" style="display: none;">
                         <option value="entrega" selected>Entrega</option>
                         <option value="retirada">Retirada no local</option>
                     </select>
@@ -285,7 +285,7 @@
                         <input type="text" id="nome-cliente" class="form-input" placeholder="Como podemos te chamar?" autocomplete="name" required>
 
                         <label class="form-label" for="telefone-cliente">Telefone (WhatsApp) *</label>
-                        <input type="tel" id="telefone-cliente" class="form-input" placeholder="(74) 9 9999-9999" inputmode="tel" autocomplete="tel" maxlength="20" oninput="formatarCampoTelefone(this)">
+                        <input type="tel" id="telefone-cliente" class="form-input" placeholder="(74) 9 9999-9999" inputmode="tel" autocomplete="tel" maxlength="20" data-acao-input="formatar-telefone">
 
                         <div id="grupo-campos-endereco">
                             <!-- Cartão do endereço salvo (aparece quando o cliente já pediu antes neste aparelho) -->
@@ -296,8 +296,8 @@
                                     <span id="endereco-salvo-linha2"></span>
                                 </div>
                                 <div class="endereco-salvo-acoes">
-                                    <button type="button" class="btn-endereco-acao" onclick="editarEnderecoSalvo()">✏️ Editar</button>
-                                    <button type="button" class="btn-endereco-acao" onclick="usarOutroEndereco()">➕ Usar outro endereço</button>
+                                    <button type="button" class="btn-endereco-acao" data-acao="editar-endereco-salvo">✏️ Editar</button>
+                                    <button type="button" class="btn-endereco-acao" data-acao="usar-outro-endereco">➕ Usar outro endereço</button>
                                 </div>
                             </div>
 
@@ -313,7 +313,7 @@
                                 <div style="flex: 1;">
                                     <label class="form-label" for="bairro">Bairro *</label>
                                     <!-- Opções carregadas do Firebase (/bairros) pelo script.js -->
-                                    <select id="bairro" onchange="calcularFrete()" class="form-select">
+                                    <select id="bairro" data-acao-change="calcular-frete" class="form-select">
                                         <option value="" disabled selected>Selecione seu bairro...</option>
                                     </select>
                                     <!-- Usado só quando nenhum bairro está cadastrado no painel -->
@@ -336,15 +336,15 @@
                         <div style="margin-top: 6px;">
                             <label class="form-label">Forma de Pagamento</label>
                             <div class="pagamento-opcoes-grid">
-                                <button type="button" class="pagamento-card-btn ativo" onclick="selecionarPagamento('Pix', this)">
+                                <button type="button" class="pagamento-card-btn ativo" data-acao="selecionar-pagamento" data-forma="Pix">
                                     <span class="icone">⚡</span>
                                     <span>Pix</span>
                                 </button>
-                                <button type="button" class="pagamento-card-btn" onclick="selecionarPagamento('Cartão (Maquininha)', this)">
+                                <button type="button" class="pagamento-card-btn" data-acao="selecionar-pagamento" data-forma="Cartão (Maquininha)">
                                     <span class="icone">💳</span>
                                     <span>Cartão</span>
                                 </button>
-                                <button type="button" class="pagamento-card-btn" onclick="selecionarPagamento('Dinheiro', this)">
+                                <button type="button" class="pagamento-card-btn" data-acao="selecionar-pagamento" data-forma="Dinheiro">
                                     <span class="icone">💵</span>
                                     <span>Dinheiro</span>
                                 </button>
@@ -383,11 +383,11 @@
             </div>
 
             <div class="modal-rodape" style="flex-direction: column; gap: 8px;">
-                <button id="btn-finalizar" class="btn-enviar-whatsapp" onclick="enviarPedido()">
+                <button id="btn-finalizar" class="btn-enviar-whatsapp" data-acao="enviar-pedido">
                     <span>Finalizar via WhatsApp</span>
                     <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.598 2.669-.699c.969.539 1.77.828 2.791.831 3.18 0 5.768-2.587 5.768-5.766 0-3.18-2.588-5.767-5.768-5.767zm7.683 5.766c0 4.237-3.447 7.684-7.683 7.684-1.328 0-2.457-.34-3.48-.925l-4.551 1.192 1.213-4.436c-.66-1.077-1.042-2.336-1.042-3.515 0-4.237 3.448-7.684 7.684-7.684 4.237 0 7.683 3.447 7.683 7.684zm-3.328 3.52c-.179-.089-1.057-.522-1.221-.582-.163-.06-.282-.089-.401.089-.119.179-.462.582-.566.701-.104.119-.209.134-.388.045-.179-.089-.757-.279-1.442-.89-.533-.475-.893-1.062-1.002-1.241-.109-.179-.012-.276.078-.365.081-.08.179-.209.268-.313.089-.104.119-.179.179-.298.06-.119.03-.224-.015-.313-.045-.089-.401-.967-.55-1.325-.145-.349-.292-.301-.401-.307-.104-.005-.224-.007-.343-.007s-.313.045-.477.224c-.164.179-.626.612-.626 1.492s.641 1.731.73 1.85c.089.119 1.261 1.926 3.056 2.7 1.795.775 1.795.517 2.122.487.328-.03 1.057-.432 1.206-.85.149-.418.149-.775.104-.85-.045-.075-.164-.119-.343-.208z"/></svg>
                 </button>
-                <button id="btn-voltar" onclick="fecharDadosEntrega()" class="btn-secundario" style="display: none; width: 100%; border-radius: 12px; padding: 10px;">
+                <button id="btn-voltar" data-acao="fechar-dados-entrega" class="btn-secundario" style="display: none; width: 100%; border-radius: 12px; padding: 10px;">
                     ← Adicionar mais itens
                 </button>
             </div>
@@ -402,13 +402,13 @@
                     <span style="font-size: 1.3rem;">📋</span>
                     <h3>Meus Pedidos</h3>
                 </div>
-                <button class="modal-btn-fechar" onclick="fecharMeusPedidos()" aria-label="Fechar">✕</button>
+                <button class="modal-btn-fechar" data-acao="fechar-meus-pedidos" aria-label="Fechar">✕</button>
             </div>
             <div class="modal-corpo">
                 <label class="form-label" for="meus-pedidos-telefone" style="display: block; margin-bottom: 6px;">Seu telefone (WhatsApp):</label>
                 <div class="form-row" style="margin-bottom: 14px;">
-                    <input type="tel" id="meus-pedidos-telefone" class="form-input" placeholder="(74) 9 9999-9999" inputmode="tel" maxlength="20" oninput="formatarCampoTelefone(this)">
-                    <button type="button" class="btn-confirmar-adicao" style="flex: 0 0 auto;" onclick="renderizarMeusPedidos()">Ver</button>
+                    <input type="tel" id="meus-pedidos-telefone" class="form-input" placeholder="(74) 9 9999-9999" inputmode="tel" maxlength="20" data-acao-input="formatar-telefone">
+                    <button type="button" class="btn-confirmar-adicao" style="flex: 0 0 auto;" data-acao="renderizar-meus-pedidos">Ver</button>
                 </div>
                 <div id="lista-meus-pedidos" class="lista-pedidos"></div>
             </div>
@@ -423,12 +423,12 @@
         <div class="modal-container" style="max-width: 600px;">
             <div class="modal-header">
                 <h3>Painel Administrativo</h3>
-                <button class="modal-btn-fechar" onclick="document.getElementById('modal-admin').style.display='none'">✕</button>
+                <button class="modal-btn-fechar" data-acao="fechar-modal-admin">✕</button>
             </div>
 
             <div class="modal-corpo">
                 <!-- Login Admin (Firebase Authentication: e-mail e senha) -->
-                <form id="admin-login" onsubmit="event.preventDefault(); verificarSenha();">
+                <form id="admin-login">
                     <p style="font-size: 0.9rem; color: #666; margin-bottom: 8px;">Entre com o e-mail e a senha de administrador:</p>
                     <input type="email" id="email-admin" class="form-input" placeholder="E-mail" autocomplete="username" style="margin-bottom: 8px;">
                     <input type="password" id="senha-admin" class="form-input" placeholder="Senha" autocomplete="current-password" style="margin-bottom: 12px;">
@@ -440,23 +440,23 @@
                 <div id="admin-controles" style="display: none;">
                     <div class="admin-sessao">
                         <span>Conectado como <strong id="admin-email-logado"></strong></span>
-                        <button type="button" class="btn-admin-sair" onclick="sairAdmin()">Sair</button>
+                        <button type="button" class="btn-admin-sair" data-acao="sair-admin">Sair</button>
                     </div>
                     <div class="admin-tabs">
-                        <button type="button" class="admin-tab-btn ativo" onclick="alternarTabAdmin('produtos', this)">Produtos</button>
-                        <button type="button" class="admin-tab-btn" onclick="alternarTabAdmin('pedidos', this)">Pedidos <span id="badge-pedidos-novos" class="badge-tab" style="display: none;">0</span></button>
-                        <button type="button" class="admin-tab-btn" onclick="alternarTabAdmin('categorias', this)">Categorias</button>
-                        <button type="button" class="admin-tab-btn" onclick="alternarTabAdmin('entrega', this)">Entrega</button>
-                        <button type="button" class="admin-tab-btn" onclick="alternarTabAdmin('adicionais', this)">Adicionais</button>
-                        <button type="button" class="admin-tab-btn" onclick="alternarTabAdmin('visual', this)">Identidade Visual</button>
-                        <button type="button" class="admin-tab-btn" onclick="alternarTabAdmin('loja', this)">Status Loja</button>
+                        <button type="button" class="admin-tab-btn ativo" data-acao="alternar-tab-admin" data-tab="produtos">Produtos</button>
+                        <button type="button" class="admin-tab-btn" data-acao="alternar-tab-admin" data-tab="pedidos">Pedidos <span id="badge-pedidos-novos" class="badge-tab" style="display: none;">0</span></button>
+                        <button type="button" class="admin-tab-btn" data-acao="alternar-tab-admin" data-tab="categorias">Categorias</button>
+                        <button type="button" class="admin-tab-btn" data-acao="alternar-tab-admin" data-tab="entrega">Entrega</button>
+                        <button type="button" class="admin-tab-btn" data-acao="alternar-tab-admin" data-tab="adicionais">Adicionais</button>
+                        <button type="button" class="admin-tab-btn" data-acao="alternar-tab-admin" data-tab="visual">Identidade Visual</button>
+                        <button type="button" class="admin-tab-btn" data-acao="alternar-tab-admin" data-tab="loja">Status Loja</button>
                     </div>
 
                     <!-- Tab: Pedidos (tempo real) -->
                     <div id="tab-conteudo-pedidos" class="tab-conteudo" style="display: none;">
                         <div class="admin-pedidos-filtros">
                             <label for="filtro-status-pedidos" class="form-label" style="margin: 0;">Mostrar:</label>
-                            <select id="filtro-status-pedidos" class="form-select" onchange="renderizarPedidosAdmin()">
+                            <select id="filtro-status-pedidos" class="form-select" data-acao-change="renderizar-pedidos-admin">
                                 <option value="ativos" selected>Em andamento</option>
                                 <option value="todos">Todos</option>
                                 <option value="Novo">Novo</option>
@@ -487,8 +487,8 @@
                                 <option value="simples" selected>Preço único (como as bebidas)</option>
                             </select>
                             <div style="display: flex; gap: 8px;">
-                                <button type="button" onclick="salvarCategoriaFirebase()" id="btn-salvar-categoria" class="btn-confirmar-adicao" style="flex: 1; justify-content: center;">Salvar Categoria</button>
-                                <button type="button" onclick="limparFormularioCategoria()" class="btn-secundario" id="btn-cancelar-categoria" style="display: none;">Cancelar</button>
+                                <button type="button" data-acao="salvar-categoria" id="btn-salvar-categoria" class="btn-confirmar-adicao" style="flex: 1; justify-content: center;">Salvar Categoria</button>
+                                <button type="button" data-acao="limpar-formulario-categoria" class="btn-secundario" id="btn-cancelar-categoria" style="display: none;">Cancelar</button>
                             </div>
                         </div>
                         <p class="admin-dica">Use ▲ ▼ para mudar a ordem em que as categorias aparecem no cardápio.</p>
@@ -499,14 +499,14 @@
                     <div id="tab-conteudo-entrega" class="tab-conteudo" style="display: none;">
                         <div class="admin-form-box">
                             <label class="admin-switch">
-                                <input type="checkbox" id="entrega-cobrar-taxa" onchange="atualizarFormularioEntregaAdmin()">
+                                <input type="checkbox" id="entrega-cobrar-taxa" data-acao-change="atualizar-formulario-entrega">
                                 <span>Cobrar taxa de entrega</span>
                             </label>
 
                             <div id="entrega-opcoes-taxa" style="margin-top: 12px;">
                                 <div class="tipo-entrega-tabs" style="margin-bottom: 10px;">
-                                    <button type="button" id="entrega-modo-unica" class="tipo-entrega-btn" onclick="selecionarModoTaxa('unica')">Taxa única</button>
-                                    <button type="button" id="entrega-modo-bairro" class="tipo-entrega-btn" onclick="selecionarModoTaxa('bairro')">Taxa por bairro</button>
+                                    <button type="button" id="entrega-modo-unica" class="tipo-entrega-btn" data-acao="selecionar-modo-taxa" data-modo="unica">Taxa única</button>
+                                    <button type="button" id="entrega-modo-bairro" class="tipo-entrega-btn" data-acao="selecionar-modo-taxa" data-modo="bairro">Taxa por bairro</button>
                                 </div>
                                 <div id="entrega-campo-taxa-unica">
                                     <label class="form-label" for="entrega-taxa-unica" style="display: block; margin-bottom: 4px;">Valor da taxa para todos os bairros (R$):</label>
@@ -518,7 +518,7 @@
                                 <input type="number" step="0.01" min="0" id="entrega-pedido-minimo" class="form-input" placeholder="Ex: 20,00">
                                 <p class="admin-dica" style="margin: 6px 0 0;">Use R$ 0,00 para não exigir mínimo. O mínimo considera os itens, sem a taxa de entrega.</p>
                             </div>
-                            <button type="button" onclick="salvarConfigEntrega()" class="btn-confirmar-adicao" style="width: 100%; justify-content: center; margin-top: 12px;">Salvar Configuração de Entrega</button>
+                            <button type="button" data-acao="salvar-config-entrega" class="btn-confirmar-adicao" style="width: 100%; justify-content: center; margin-top: 12px;">Salvar Configuração de Entrega</button>
                         </div>
 
                         <div class="admin-form-box">
@@ -530,8 +530,8 @@
                                 <input type="number" step="0.01" min="0" id="bairro-taxa-admin" placeholder="Taxa R$" class="form-input" style="flex: 0 0 110px;">
                             </div>
                             <div style="display: flex; gap: 8px;">
-                                <button type="button" onclick="salvarBairroFirebase()" id="btn-salvar-bairro" class="btn-confirmar-adicao" style="flex: 1; justify-content: center;">Adicionar Bairro</button>
-                                <button type="button" onclick="limparFormularioBairro()" class="btn-secundario" id="btn-cancelar-bairro" style="display: none;">Cancelar</button>
+                                <button type="button" data-acao="salvar-bairro" id="btn-salvar-bairro" class="btn-confirmar-adicao" style="flex: 1; justify-content: center;">Adicionar Bairro</button>
+                                <button type="button" data-acao="limpar-formulario-bairro" class="btn-secundario" id="btn-cancelar-bairro" style="display: none;">Cancelar</button>
                             </div>
                         </div>
                         <div id="lista-bairros-admin"></div>
@@ -541,8 +541,8 @@
                     <div id="tab-conteudo-loja" class="tab-conteudo" style="display: none;">
                         <p><strong>Status Atual da Loja:</strong></p>
                         <div style="display: flex; gap: 10px; margin: 15px 0;">
-                            <button onclick="alternarLoja(true)" style="flex:1; padding:12px; background:#25D366; color:white; border:none; border-radius:10px; font-weight:700; cursor:pointer;">ABRIR LOJA</button>
-                            <button onclick="alternarLoja(false)" style="flex:1; padding:12px; background:#e74c3c; color:white; border:none; border-radius:10px; font-weight:700; cursor:pointer;">FECHAR LOJA</button>
+                            <button data-acao="alternar-loja" data-status="true" style="flex:1; padding:12px; background:#25D366; color:white; border:none; border-radius:10px; font-weight:700; cursor:pointer;">ABRIR LOJA</button>
+                            <button data-acao="alternar-loja" data-status="false" style="flex:1; padding:12px; background:#e74c3c; color:white; border:none; border-radius:10px; font-weight:700; cursor:pointer;">FECHAR LOJA</button>
                         </div>
                     </div>
 
@@ -550,12 +550,12 @@
                     <div id="tab-conteudo-visual" class="tab-conteudo" style="display: none;">
                         <div id="form-identidade-visual" style="background: #f9f9f9; padding: 14px; border-radius: 12px; border: 1px solid #eee; margin-bottom: 15px;">
                             <label style="font-size: 0.85rem; color: #555; display: block; margin-bottom: 3px;">Logo da empresa:</label>
-                            <input type="file" id="logo-file-input" accept="image/*" onchange="converterLogoParaBase64(this)" class="form-input" style="padding: 6px; margin-bottom: 8px;">
+                            <input type="file" id="logo-file-input" accept="image/*" data-acao-change="converter-logo" class="form-input" style="padding: 6px; margin-bottom: 8px;">
                             <img id="preview-logo" src="./assets/logo.jpeg" alt="Prévia do logo" style="width:70px; height:70px; display:block; margin: 0 0 10px; border-radius:50%; object-fit:cover; border:1px solid #ddd;">
                             <input type="hidden" id="logo-empresa-base64">
 
                             <label style="font-size: 0.85rem; color: #555; display: block; margin-bottom: 3px;">Imagem de fundo do cabeçalho:</label>
-                            <input type="file" id="fundo-cabecalho-file-input" accept="image/*" onchange="converterFundoCabecalhoParaBase64(this)" class="form-input" style="padding: 6px; margin-bottom: 8px;">
+                            <input type="file" id="fundo-cabecalho-file-input" accept="image/*" data-acao-change="converter-fundo-cabecalho" class="form-input" style="padding: 6px; margin-bottom: 8px;">
                             <img id="preview-fundo-cabecalho" src="" alt="Prévia do fundo" style="width:100%; height:70px; display:none; margin: 0 0 10px; border-radius:8px; object-fit:cover; border:1px solid #ddd;">
                             <input type="hidden" id="fundo-cabecalho-base64">
 
@@ -568,54 +568,54 @@
                             <div class="controles-cores-identidade">
                                 <label class="controle-cor">Cor principal
                                     <span class="campo-cor">
-                                        <input type="color" id="cor-principal" value="#516e03" oninput="atualizarCodigoCor('cor-principal', this.value)">
-                                        <input type="text" id="codigo-cor-principal" value="#516e03" maxlength="7" spellcheck="false" onchange="aplicarCodigoCor('cor-principal', this.value)">
+                                        <input type="color" id="cor-principal" value="#516e03" data-acao-input="atualizar-codigo-cor" data-campo="cor-principal">
+                                        <input type="text" id="codigo-cor-principal" value="#516e03" maxlength="7" spellcheck="false" data-acao-change="aplicar-codigo-cor" data-campo="cor-principal">
                                     </span>
                                 </label>
                                 <label class="controle-cor">Cor escura
                                     <span class="campo-cor">
-                                        <input type="color" id="cor-escura" value="#2e5902" oninput="atualizarCodigoCor('cor-escura', this.value)">
-                                        <input type="text" id="codigo-cor-escura" value="#2e5902" maxlength="7" spellcheck="false" onchange="aplicarCodigoCor('cor-escura', this.value)">
+                                        <input type="color" id="cor-escura" value="#2e5902" data-acao-input="atualizar-codigo-cor" data-campo="cor-escura">
+                                        <input type="text" id="codigo-cor-escura" value="#2e5902" maxlength="7" spellcheck="false" data-acao-change="aplicar-codigo-cor" data-campo="cor-escura">
                                     </span>
                                 </label>
                                 <label class="controle-cor">Cor de destaque
                                     <span class="campo-cor">
-                                        <input type="color" id="cor-destaque" value="#f2f2f2" oninput="atualizarCodigoCor('cor-destaque', this.value)">
-                                        <input type="text" id="codigo-cor-destaque" value="#f2f2f2" maxlength="7" spellcheck="false" onchange="aplicarCodigoCor('cor-destaque', this.value)">
+                                        <input type="color" id="cor-destaque" value="#f2f2f2" data-acao-input="atualizar-codigo-cor" data-campo="cor-destaque">
+                                        <input type="text" id="codigo-cor-destaque" value="#f2f2f2" maxlength="7" spellcheck="false" data-acao-change="aplicar-codigo-cor" data-campo="cor-destaque">
                                     </span>
                                 </label>
                                 <label class="controle-cor">Fundo do site
                                     <span class="campo-cor">
-                                        <input type="color" id="cor-fundo" value="#f2f2f2" oninput="atualizarCodigoCor('cor-fundo', this.value)">
-                                        <input type="text" id="codigo-cor-fundo" value="#f2f2f2" maxlength="7" spellcheck="false" onchange="aplicarCodigoCor('cor-fundo', this.value)">
+                                        <input type="color" id="cor-fundo" value="#f2f2f2" data-acao-input="atualizar-codigo-cor" data-campo="cor-fundo">
+                                        <input type="text" id="codigo-cor-fundo" value="#f2f2f2" maxlength="7" spellcheck="false" data-acao-change="aplicar-codigo-cor" data-campo="cor-fundo">
                                     </span>
                                 </label>
                                 <label class="controle-cor">Fonte do título
                                     <span class="campo-cor">
-                                        <input type="color" id="cor-fonte-titulo" value="#f6f4f3" oninput="atualizarCodigoCor('cor-fonte-titulo', this.value)">
-                                        <input type="text" id="codigo-cor-fonte-titulo" value="#f6f4f3" maxlength="7" spellcheck="false" onchange="aplicarCodigoCor('cor-fonte-titulo', this.value)">
+                                        <input type="color" id="cor-fonte-titulo" value="#f6f4f3" data-acao-input="atualizar-codigo-cor" data-campo="cor-fonte-titulo">
+                                        <input type="text" id="codigo-cor-fonte-titulo" value="#f6f4f3" maxlength="7" spellcheck="false" data-acao-change="aplicar-codigo-cor" data-campo="cor-fonte-titulo">
                                     </span>
                                 </label>
                                 <label class="controle-cor">Fonte do subtítulo
                                     <span class="campo-cor">
-                                        <input type="color" id="cor-fonte-subtitulo" value="#f6f4f3" oninput="atualizarCodigoCor('cor-fonte-subtitulo', this.value)">
-                                        <input type="text" id="codigo-cor-fonte-subtitulo" value="#f6f4f3" maxlength="7" spellcheck="false" onchange="aplicarCodigoCor('cor-fonte-subtitulo', this.value)">
+                                        <input type="color" id="cor-fonte-subtitulo" value="#f6f4f3" data-acao-input="atualizar-codigo-cor" data-campo="cor-fonte-subtitulo">
+                                        <input type="text" id="codigo-cor-fonte-subtitulo" value="#f6f4f3" maxlength="7" spellcheck="false" data-acao-change="aplicar-codigo-cor" data-campo="cor-fonte-subtitulo">
                                     </span>
                                 </label>
                                 <label class="controle-cor">Cor das categorias
                                     <span class="campo-cor">
-                                        <input type="color" id="cor-categorias" value="#516e03" oninput="atualizarCodigoCor('cor-categorias', this.value)">
-                                        <input type="text" id="codigo-cor-categorias" value="#516e03" maxlength="7" spellcheck="false" onchange="aplicarCodigoCor('cor-categorias', this.value)">
+                                        <input type="color" id="cor-categorias" value="#516e03" data-acao-input="atualizar-codigo-cor" data-campo="cor-categorias">
+                                        <input type="text" id="codigo-cor-categorias" value="#516e03" maxlength="7" spellcheck="false" data-acao-change="aplicar-codigo-cor" data-campo="cor-categorias">
                                     </span>
                                 </label>
                                 <label class="controle-cor">Fundo da categoria ativa
                                     <span class="campo-cor">
-                                        <input type="color" id="cor-categoria-ativa" value="#516e03" oninput="atualizarCodigoCor('cor-categoria-ativa', this.value)">
-                                        <input type="text" id="codigo-cor-categoria-ativa" value="#516e03" maxlength="7" spellcheck="false" onchange="aplicarCodigoCor('cor-categoria-ativa', this.value)">
+                                        <input type="color" id="cor-categoria-ativa" value="#516e03" data-acao-input="atualizar-codigo-cor" data-campo="cor-categoria-ativa">
+                                        <input type="text" id="codigo-cor-categoria-ativa" value="#516e03" maxlength="7" spellcheck="false" data-acao-change="aplicar-codigo-cor" data-campo="cor-categoria-ativa">
                                     </span>
                                 </label>
                             </div>
-                            <button onclick="salvarIdentidadeVisual()" class="btn-confirmar-adicao" style="width:100%; justify-content:center; margin-top: 10px;">Salvar Identidade Visual</button>
+                            <button data-acao="salvar-identidade-visual" class="btn-confirmar-adicao" style="width:100%; justify-content:center; margin-top: 10px;">Salvar Identidade Visual</button>
                         </div>
                     </div>
 
@@ -627,12 +627,12 @@
                             <input type="text" id="prod-desc" placeholder="Descrição apetitosa" class="form-input" style="margin-bottom:8px;">
 
                             <label style="font-size: 0.85rem; color: #555; display: block; margin-bottom: 3px;">Foto do Produto:</label>
-                            <input type="file" id="prod-file-input" accept="image/*" onchange="converterImagemParaBase64(this)" class="form-input" style="padding: 6px; margin-bottom:8px;">
+                            <input type="file" id="prod-file-input" accept="image/*" data-acao-change="converter-imagem-produto" class="form-input" style="padding: 6px; margin-bottom:8px;">
                             <input type="hidden" id="prod-foto">
                             <img id="preview-foto" src="" style="max-width: 80px; max-height: 80px; display: none; margin-bottom: 8px; border-radius: 8px; object-fit: cover;" alt="Preview">
 
                             <!-- Opções geradas a partir das categorias cadastradas (aba Categorias) -->
-                            <select id="prod-categoria" class="form-select" style="margin-bottom:8px;" onchange="atualizarCamposProdutoPorCategoria()">
+                            <select id="prod-categoria" class="form-select" style="margin-bottom:8px;" data-acao-change="atualizar-campos-produto">
                                 <option value="batatas">Batatas</option>
                             </select>
                             <select id="prod-qtd-sabores" class="form-select" style="margin-bottom:8px;">
@@ -644,8 +644,8 @@
                                 <input type="number" step="0.01" id="prod-preco-g" placeholder="Preço G (Opcional)" class="form-input">
                             </div>
                             <div style="display: flex; gap: 8px;">
-                                <button onclick="salvarProdutoFirebase()" class="btn-confirmar-adicao" style="flex: 1; justify-content:center;">Salvar Produto</button>
-                                <button type="button" onclick="limparFormularioProduto()" class="btn-secundario" id="btn-cancelar-produto" style="display: none;">Cancelar</button>
+                                <button data-acao="salvar-produto" class="btn-confirmar-adicao" style="flex: 1; justify-content:center;">Salvar Produto</button>
+                                <button type="button" data-acao="limpar-formulario-produto" class="btn-secundario" id="btn-cancelar-produto" style="display: none;">Cancelar</button>
                             </div>
                         </div>
 
@@ -659,7 +659,7 @@
                         <div id="form-adicional" style="background: #f9f9f9; padding: 14px; border-radius: 12px; border: 1px solid #eee; margin-bottom: 15px;">
                             <input type="text" id="add-nome" placeholder="Nome do Adicional (ex: Bacon Crocante)" class="form-input" style="margin-bottom:8px;">
                             <input type="number" step="0.01" id="add-preco" placeholder="Preço adicional (R$)" class="form-input" style="margin-bottom:8px;">
-                            <button onclick="salvarAdicionalFirebase()" class="btn-confirmar-adicao" style="width:100%; justify-content:center;">Salvar Adicional</button>
+                            <button data-acao="salvar-adicional" class="btn-confirmar-adicao" style="width:100%; justify-content:center;">Salvar Adicional</button>
                         </div>
 
                         <div id="lista-adicionais-admin" style="max-height: 200px; overflow-y: auto;">
@@ -670,7 +670,7 @@
             </div>
 
             <div class="modal-rodape">
-                <button onclick="document.getElementById('modal-admin').style.display='none'" class="btn-secundario" style="width:100%;">Fechar Painel</button>
+                <button data-acao="fechar-modal-admin" class="btn-secundario" style="width:100%;">Fechar Painel</button>
             </div>
         </div>
     </div>

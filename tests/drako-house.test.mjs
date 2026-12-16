@@ -192,9 +192,11 @@ function criarAmbienteDom(htmlInicial = '') {
       if (evento.type === 'change' && typeof this.onchange === 'function') {await this.onchange(evento);}
       if (evento.type === 'click' && typeof this.onclick === 'function') {await this.onclick(evento);}
       if (evento.type === 'input' && typeof this.oninput === 'function') {await this.oninput(evento);}
-      // Propaga click para ancestral com ouvinte (ex: .adm-abas)
-      if (evento.type === 'click' && this.parentNode) {
+      // Simula o bubbling dos eventos DOM usados pela delegação do cliente/admin.
+      if (evento.bubbles !== false && this.parentNode) {
         await this.parentNode.dispatchEvent({ ...evento, currentTarget: this.parentNode });
+      } else if (evento.bubbles !== false && !this.parentNode) {
+        await documento.disparar(evento.type, { ...evento, target: evento.target });
       }
     }
     async click() {

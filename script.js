@@ -23,7 +23,7 @@
    /admins/{uid}: true       -> contas com acesso ao painel
    ========================================================================== */
 
-/* global abrirModalProdutoSabores fecharModalProdutoSabores */
+/* global fecharModalProdutoSabores */
 
 // ==========================================================================
 // 1. ESTADO COMPARTILHADO E UTILITÁRIOS
@@ -333,11 +333,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 <span class="categoria-contador" id="contador-${esc(id)}"></span>
             </div>
             <div class="carrossel-wrapper">
-                <button class="btn-scroll-nav prev" onclick="rolarCarrossel('lista-${esc(id)}', -1)" aria-label="Rolar para a esquerda">
+                <button class="btn-scroll-nav prev" data-acao="rolar-carrossel" data-lista="lista-${esc(id)}" data-direcao="-1" aria-label="Rolar para a esquerda">
                     <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
                 </button>
                 <div class="cardapio" id="lista-${esc(id)}"></div>
-                <button class="btn-scroll-nav next" onclick="rolarCarrossel('lista-${esc(id)}', 1)" aria-label="Rolar para a direita">
+                <button class="btn-scroll-nav next" data-acao="rolar-carrossel" data-lista="lista-${esc(id)}" data-direcao="1" aria-label="Rolar para a direita">
                     <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
                 </button>
             </div>
@@ -597,11 +597,11 @@ document.addEventListener('DOMContentLoaded', () => {
             );
             // Se tem sabores próprios, abre modal de sabores do produto; senão abre customização (tamanhos/adicionais)
             if (temSaboresProduto && saboresAtivos.length > 0) {
-                acaoEl = el('button', { className: 'btn-card-adicionar', onclick: () => abrirModalProdutoSabores(id) },
+                acaoEl = el('button', { className: 'btn-card-adicionar', 'data-acao': 'abrir-modal-produto-sabores', 'data-produto-id': id },
                     el('span', { text: saborObrigatorio ? 'Escolher Sabor' : 'Adicionar' })
                 );
             } else {
-                acaoEl = el('button', { className: 'btn-card-adicionar', onclick: () => abrirModalCustomizacao(id) },
+                acaoEl = el('button', { className: 'btn-card-adicionar', 'data-acao': 'abrir-modal-customizacao', 'data-produto-id': id },
                     el('span', { text: '+ Adicionar' })
                 );
             }
@@ -610,7 +610,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 el('span', { className: 'item-produto-preco-rotulo', text: 'Preço do Combo' }),
                 el('span', { className: 'preco', text: `R$ ${precoM.toFixed(2).replace('.', ',')}` })
             );
-            acaoEl = el('button', { className: 'btn-card-adicionar', onclick: () => abrirModalSabores(esc(id)) },
+            acaoEl = el('button', { className: 'btn-card-adicionar', 'data-acao': 'abrir-modal-sabores', 'data-produto-id': id },
                 el('span', { text: 'Sabores' })
             );
         } else {
@@ -621,17 +621,17 @@ document.addEventListener('DOMContentLoaded', () => {
             );
             if (temSaboresProduto && saboresAtivos.length > 0) {
                 // Produto simples com sabores: abre modal de sabores do produto
-                acaoEl = el('button', { className: 'btn-card-adicionar', onclick: () => abrirModalProdutoSabores(id) },
+                acaoEl = el('button', { className: 'btn-card-adicionar', 'data-acao': 'abrir-modal-produto-sabores', 'data-produto-id': id },
                     el('span', { text: saborObrigatorio ? 'Escolher Sabor' : 'Adicionar' })
                 );
             } else if (qtdNoCarrinho > 0) {
                 acaoEl = el('div', { className: 'seletor-quantidade-card', id: `seletor-qtd-${id}${sufixo}` },
-                    el('button', { onclick: () => alterarQtdRapida(id, -1, produto.nome, precoM), text: '-' }),
+                    el('button', { 'data-acao': 'alterar-qtd-rapida', 'data-produto-id': id, 'data-delta': '-1', 'data-nome': produto.nome, 'data-preco': precoM, text: '-' }),
                     el('span', { className: 'qtd-numero', text: qtdNoCarrinho }),
-                    el('button', { onclick: () => alterarQtdRapida(id, 1, produto.nome, precoM), text: '+' })
+                    el('button', { 'data-acao': 'alterar-qtd-rapida', 'data-produto-id': id, 'data-delta': '1', 'data-nome': produto.nome, 'data-preco': precoM, text: '+' })
                 );
             } else {
-                acaoEl = el('button', { className: 'btn-card-adicionar', onclick: () => alterarQtdRapida(id, 1, produto.nome, precoM) },
+                acaoEl = el('button', { className: 'btn-card-adicionar', 'data-acao': 'alterar-qtd-rapida', 'data-produto-id': id, 'data-delta': '1', 'data-nome': produto.nome, 'data-preco': precoM },
                     el('span', { text: '+ Adicionar' })
                 );
             }
@@ -698,12 +698,12 @@ document.addEventListener('DOMContentLoaded', () => {
         if (tipoDoProduto(produto) === 'batatas' && precoG > 0 && precoG !== precoM) {
             secaoTamanhos.style.display = 'block';
             containerTamanhos.innerHTML = `
-                <div class="tamanho-card selecionado" id="card-tam-M" onclick="selecionarTamanhoCustom('M')">
+                <div class="tamanho-card selecionado" id="card-tam-M" data-acao="selecionar-tamanho-custom" data-tamanho="M">
                     <input type="radio" name="tam-custom" value="M" checked>
                     <span class="tamanho-card-nome">Tamanho M</span>
                     <span class="tamanho-card-preco">R$ ${precoM.toFixed(2).replace('.', ',')}</span>
                 </div>
-                <div class="tamanho-card" id="card-tam-G" onclick="selecionarTamanhoCustom('G')">
+                <div class="tamanho-card" id="card-tam-G" data-acao="selecionar-tamanho-custom" data-tamanho="G">
                     <input type="radio" name="tam-custom" value="G">
                     <span class="tamanho-card-nome">Tamanho G</span>
                     <span class="tamanho-card-preco">R$ ${precoG.toFixed(2).replace('.', ',')}</span>
@@ -726,8 +726,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 return `
                     <label class="adicional-custom-item" id="item-add-${addId}">
                         <div class="adicional-custom-info">
-                            <input type="checkbox" onchange="toggleAdicionalCustom('${addId}', '${add.nome.replace(/'/g, "\\'")}', ${precoAdd}, this)">
-                            <span class="adicional-custom-nome">${add.nome}</span>
+                            <input type="checkbox" data-acao-change="toggle-adicional-custom" data-adicional-id="${esc(addId)}" data-adicional-nome="${esc(add.nome)}" data-adicional-preco="${precoAdd}">
+                            <span class="adicional-custom-nome">${esc(add.nome)}</span>
                         </div>
                         <span class="adicional-custom-preco">+ R$ ${precoAdd.toFixed(2).replace('.', ',')}</span>
                     </label>
@@ -931,6 +931,8 @@ document.addEventListener('DOMContentLoaded', () => {
         atualizarDescricaoSabores(0);
 
         const opcoesContainer = document.getElementById('combo-sabores-opcoes');
+        opcoesContainer.dataset.maxEscolhas = String(maxSabores);
+        opcoesContainer.dataset.descricaoId = 'modal-combo-descricao';
         opcoesContainer.innerHTML = '<p style="color:#666; padding:15px; text-align:center;">Carregando sabores disponíveis...</p>';
 
         const saboresDisponiveis = obterSaboresPermitidosCombo(produtoCombo);
@@ -944,7 +946,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const label = el('label', { className: 'adicional-custom-item', style: 'margin-bottom: 8px' });
                 
                 const infoDiv = el('div', { className: 'adicional-custom-info', style: 'align-items: flex-start;' },
-                    el('input', { type: 'checkbox', value: esc(batata.nome), style: 'margin-top: 3px;' }),
+                    el('input', { type: 'checkbox', value: batata.nome, 'data-acao-change': 'selecionar-sabor-combo', style: 'margin-top: 3px;' }),
                     el('div', {},
                         el('strong', { className: 'adicional-custom-nome', style: 'display:block;', text: esc(batata.nome) }),
                         el('p', { style: 'font-size: 0.8rem; color: #666; margin-top: 2px;', text: esc(batata.descricao || '') })
@@ -952,24 +954,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 );
                 label.appendChild(infoDiv);
 
-                const checkbox = label.querySelector('input[type="checkbox"]');
-                checkbox.onchange = (event) => {
-                    const selecionados = opcoesContainer.querySelectorAll('input:checked');
-                    if (selecionados.length > maxSabores) {
-                        alert(maxSabores === 1 ? `Você só pode escolher 1 sabor.` : `Você só pode escolher ${maxSabores} sabores.`);
-                        event.target.checked = false;
-                        label.classList.remove('ativo');
-                    } else {
-                        label.classList.toggle('ativo', event.target.checked);
-                    }
-                    atualizarDescricaoSabores(opcoesContainer.querySelectorAll('input:checked').length);
-                };
-
                 opcoesContainer.appendChild(label);
             });
         }
 
-        if (btnConfirmar) {btnConfirmar.onclick = adicionarComboComSaboresAoCarrinho;}
         modal.style.display = 'flex';
     };
 
@@ -1056,6 +1044,8 @@ document.addEventListener('DOMContentLoaded', () => {
         atualizarDescricao(0);
 
         const opcoesContainer = document.getElementById('produto-sabores-opcoes');
+        opcoesContainer.dataset.maxEscolhas = String(maxEscolhas);
+        opcoesContainer.dataset.descricaoId = 'modal-produto-sabor-descricao';
         opcoesContainer.innerHTML = '<p style="color:#666; padding:15px; text-align:center;">Carregando sabores...</p>';
 
         const saboresDisponiveis = obterSaboresProduto(produto);
@@ -1077,6 +1067,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         value: sabor.id,
                         'data-acrescimo': String(sabor.acrescimo),
                         'data-nome': sabor.nome,
+                        'data-acao-change': 'selecionar-sabor-produto',
                         style: 'margin-top: 3px;' 
                     }),
                     el('div', {},
@@ -1085,32 +1076,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 );
                 label.appendChild(infoDiv);
 
-                const input = label.querySelector('input');
-                input.onchange = (event) => {
-                    const selecionados = opcoesContainer.querySelectorAll('input:checked');
-                    
-                    // Para radio, só pode ter 1 selecionado
-                    if (maxEscolhas === 1) {
-                        label.classList.toggle('ativo', event.target.checked);
-                    } else {
-                        // Para checkbox, limite maxEscolhas
-                        if (selecionados.length > maxEscolhas) {
-                            alert(`Você só pode escolher até ${maxEscolhas} sabores.`);
-                            event.target.checked = false;
-                            label.classList.remove('ativo');
-                        } else {
-                            label.classList.toggle('ativo', event.target.checked);
-                        }
-                    }
-                    atualizarDescricao(opcoesContainer.querySelectorAll('input:checked').length);
-                };
-
                 opcoesContainer.appendChild(label);
             });
         }
 
         if (btnConfirmar) {
-            btnConfirmar.onclick = adicionarProdutoComSaborAoCarrinho;
             btnConfirmar.textContent = saborObrigatorio ? 'Confirmar Sabor' : 'Adicionar ao Pedido';
         }
         modal.style.display = 'flex';
@@ -1596,6 +1566,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (modal) {modal.style.display = 'none';}
     };
 
+    window.fecharDadosEntrega = () => {
+        window.fecharModalCarrinho();
+    };
+
     function renderizarItensModalCarrinho() {
         const container = document.getElementById('lista-itens-carrinho');
         const secaoCheckout = document.getElementById('secao-checkout-formulario');
@@ -1666,9 +1640,9 @@ document.addEventListener('DOMContentLoaded', () => {
             direitaDiv.appendChild(el('span', { className: 'carrinho-item-preco', text: `R$ ${(item.qtd * item.preco).toFixed(2).replace('.', ',')}` }));
 
             const seletorDiv = el('div', { className: 'seletor-quantidade-card' });
-            seletorDiv.appendChild(el('button', { onclick: () => alterarQtdItemCarrinho(chave, -1), text: '-' }));
+            seletorDiv.appendChild(el('button', { 'data-acao': 'alterar-qtd-item-carrinho', 'data-chave-carrinho': chave, 'data-delta': '-1', text: '-' }));
             seletorDiv.appendChild(el('span', { className: 'qtd-numero', text: item.qtd }));
-            seletorDiv.appendChild(el('button', { onclick: () => alterarQtdItemCarrinho(chave, 1), text: '+' }));
+            seletorDiv.appendChild(el('button', { 'data-acao': 'alterar-qtd-item-carrinho', 'data-chave-carrinho': chave, 'data-delta': '1', text: '+' }));
             direitaDiv.appendChild(seletorDiv);
 
             div.appendChild(direitaDiv);
@@ -1715,7 +1689,7 @@ document.addEventListener('DOMContentLoaded', () => {
         atualizarTotalGeral();
     };
 
-    // Mantido para compatibilidade com onchange="mostrarCamposEntrega()"
+    // Mantido para compatibilidade com o seletor de modalidade.
     window.mostrarCamposEntrega = () => {
         const val = document.getElementById('retirada ou entrega')?.value || 'entrega';
         selecionarTipoEntrega(val);
@@ -2136,6 +2110,144 @@ document.addEventListener('DOMContentLoaded', () => {
         if (input) {input.value = '';}
         filtrarCardapio('');
     };
+
+    document.addEventListener('click', (evento) => {
+        const alvo = evento.target && typeof evento.target.closest === 'function'
+            ? evento.target.closest('[data-acao]')
+            : null;
+        if (!alvo) {return;}
+
+        switch (alvo.dataset.acao) {
+            case 'abrir-meus-pedidos': window.abrirMeusPedidos(); break;
+            case 'limpar-busca': window.limparBusca(); break;
+            case 'rolar-carrossel': window.rolarCarrossel(alvo.dataset.lista, Number(alvo.dataset.direcao)); break;
+            case 'abrir-modal-carrinho': window.abrirModalCarrinho(); break;
+            case 'fechar-modal-customizacao': window.fecharModalCustomizacao(); break;
+            case 'alterar-qtd-customizacao': window.alterarQtdCustomizacao(Number(alvo.dataset.delta)); break;
+            case 'adicionar-item-customizado': window.adicionarItemCustomizadoAoCarrinho(); break;
+            case 'fechar-modal-sabores': window.fecharModalSabores(); break;
+            case 'confirmar-combo': adicionarComboComSaboresAoCarrinho(); break;
+            case 'fechar-modal-produto-sabores': window.fecharModalProdutoSabores(); break;
+            case 'confirmar-produto-sabor': adicionarProdutoComSaborAoCarrinho(); break;
+            case 'fechar-modal-carrinho': window.fecharModalCarrinho(); break;
+            case 'selecionar-tipo-entrega': window.selecionarTipoEntrega(alvo.dataset.tipo); break;
+            case 'editar-endereco-salvo': window.editarEnderecoSalvo(); break;
+            case 'usar-outro-endereco': window.usarOutroEndereco(); break;
+            case 'selecionar-pagamento': window.selecionarPagamento(alvo.dataset.forma, alvo); break;
+            case 'enviar-pedido': window.enviarPedido(); break;
+            case 'fechar-dados-entrega': window.fecharDadosEntrega(); break;
+            case 'fechar-meus-pedidos': window.fecharMeusPedidos(); break;
+            case 'renderizar-meus-pedidos': window.renderizarMeusPedidos(); break;
+            case 'fechar-modal-admin': document.getElementById('modal-admin').style.display = 'none'; break;
+            case 'sair-admin': window.sairAdmin(); break;
+            case 'alternar-tab-admin': window.alternarTabAdmin(alvo.dataset.tab, alvo); break;
+            case 'salvar-categoria': window.salvarCategoriaFirebase(); break;
+            case 'limpar-formulario-categoria': window.limparFormularioCategoria(); break;
+            case 'selecionar-modo-taxa': window.selecionarModoTaxa(alvo.dataset.modo); break;
+            case 'salvar-config-entrega': window.salvarConfigEntrega(); break;
+            case 'salvar-bairro': window.salvarBairroFirebase(); break;
+            case 'limpar-formulario-bairro': window.limparFormularioBairro(); break;
+            case 'alternar-loja': window.alternarLoja(alvo.dataset.status === 'true'); break;
+            case 'salvar-identidade-visual': window.salvarIdentidadeVisual(); break;
+            case 'salvar-produto': window.salvarProdutoFirebase(); break;
+            case 'limpar-formulario-produto': window.limparFormularioProduto(); break;
+            case 'salvar-adicional': window.salvarAdicionalFirebase(); break;
+            case 'abrir-modal-produto-sabores': window.abrirModalProdutoSabores(alvo.dataset.produtoId); break;
+            case 'abrir-modal-customizacao': window.abrirModalCustomizacao(alvo.dataset.produtoId); break;
+            case 'abrir-modal-sabores': window.abrirModalSabores(alvo.dataset.produtoId); break;
+            case 'alterar-qtd-rapida':
+                window.alterarQtdRapida(
+                    alvo.dataset.produtoId,
+                    Number(alvo.dataset.delta),
+                    alvo.dataset.nome,
+                    Number(alvo.dataset.preco)
+                );
+                break;
+            case 'alterar-qtd-item-carrinho':
+                window.alterarQtdItemCarrinho(alvo.dataset.chaveCarrinho, Number(alvo.dataset.delta));
+                break;
+            case 'selecionar-tamanho-custom': window.selecionarTamanhoCustom(alvo.dataset.tamanho); break;
+            case 'excluir-adicional': window.excluirAdicionalFirebase(alvo.dataset.id); break;
+            case 'alternar-destaque-produto': window.alternarDestaqueProduto(alvo.dataset.id, alvo.dataset.destaque === 'true'); break;
+            case 'editar-produto': window.preencherEdicaoPorId(alvo.dataset.id); break;
+            case 'excluir-produto': window.excluirProduto(alvo.dataset.id); break;
+            case 'mover-categoria': window.moverCategoria(alvo.dataset.id, Number(alvo.dataset.direcao)); break;
+            case 'editar-categoria': window.editarCategoria(alvo.dataset.id); break;
+            case 'excluir-categoria': window.excluirCategoria(alvo.dataset.id); break;
+            case 'editar-bairro': window.editarBairro(alvo.dataset.id); break;
+            case 'excluir-bairro': window.excluirBairro(alvo.dataset.id); break;
+        }
+    });
+
+    document.addEventListener('input', (evento) => {
+        const alvo = evento.target;
+        if (!alvo || alvo.tagName !== 'INPUT') {return;}
+
+        switch (alvo.dataset.acaoInput) {
+            case 'filtrar-cardapio': window.filtrarCardapio(alvo.value); break;
+            case 'formatar-telefone': window.formatarCampoTelefone(alvo); break;
+            case 'atualizar-codigo-cor': window.atualizarCodigoCor(alvo.dataset.campo, alvo.value); break;
+        }
+    });
+
+    document.addEventListener('change', (evento) => {
+        const alvo = evento.target;
+        if (!alvo || !alvo.dataset) {return;}
+
+        switch (alvo.dataset.acaoChange) {
+            case 'mostrar-campos-entrega': window.mostrarCamposEntrega(); break;
+            case 'calcular-frete': window.calcularFrete(); break;
+            case 'toggle-adicional-custom':
+                window.toggleAdicionalCustom(
+                    alvo.dataset.adicionalId,
+                    alvo.dataset.adicionalNome,
+                    Number(alvo.dataset.adicionalPreco),
+                    alvo
+                );
+                break;
+            case 'selecionar-sabor-combo':
+            case 'selecionar-sabor-produto': {
+                const opcoes = alvo.closest('#combo-sabores-opcoes') || alvo.closest('#produto-sabores-opcoes');
+                if (!opcoes) {break;}
+                const maxEscolhas = Number(opcoes.dataset.maxEscolhas) || 1;
+                const selecionados = opcoes.querySelectorAll('input:checked');
+                if (selecionados.length > maxEscolhas) {
+                    alvo.checked = false;
+                    alert(maxEscolhas === 1 ? 'Você só pode escolher 1 sabor.' : `Você só pode escolher até ${maxEscolhas} sabores.`);
+                }
+                opcoes.querySelectorAll('label.adicional-custom-item').forEach(rotulo => {
+                    rotulo.classList.toggle('ativo', !!rotulo.querySelector('input:checked'));
+                });
+                const descricao = document.getElementById(opcoes.dataset.descricaoId);
+                const quantidade = opcoes.querySelectorAll('input:checked').length;
+                if (descricao) {
+                    descricao.textContent = alvo.dataset.acaoChange === 'selecionar-sabor-combo'
+                        ? (maxEscolhas === 1
+                            ? `Selecione 1 sabor de batata (${quantidade}/1):`
+                            : `Selecione exatamente ${maxEscolhas} sabores de batata (${quantidade}/${maxEscolhas}):`)
+                        : (maxEscolhas === 1
+                            ? `Selecione 1 sabor (${quantidade}/1):`
+                            : `Selecione até ${maxEscolhas} sabores (${quantidade}/${maxEscolhas}):`);
+                }
+                break;
+            }
+            case 'renderizar-pedidos-admin': window.renderizarPedidosAdmin(); break;
+            case 'atualizar-formulario-entrega': window.atualizarFormularioEntregaAdmin(); break;
+            case 'converter-logo': window.converterLogoParaBase64(alvo); break;
+            case 'converter-fundo-cabecalho': window.converterFundoCabecalhoParaBase64(alvo); break;
+            case 'aplicar-codigo-cor': window.aplicarCodigoCor(alvo.dataset.campo, alvo.value); break;
+            case 'converter-imagem-produto': window.converterImagemParaBase64(alvo); break;
+            case 'atualizar-campos-produto': window.atualizarCamposProdutoPorCategoria(); break;
+            case 'alterar-status-pedido': window.alterarStatusPedido(alvo.dataset.pedidoId, alvo.value); break;
+        }
+    });
+
+    document.addEventListener('submit', (evento) => {
+        if (evento.target?.id === 'admin-login') {
+            evento.preventDefault();
+            window.verificarSenha();
+        }
+    });
 
     // --- Sincronização do Menu de Categorias no Scroll ---
 
@@ -2646,7 +2758,7 @@ function carregarListaAdicionaisAdmin() {
             container.innerHTML += `
                 <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid #ddd; font-size:0.9rem;">
                     <span><strong>${esc(add.nome)}</strong> (+R$ ${parseFloat(add.preco).toFixed(2).replace('.', ',')})</span>
-                    <button onclick="excluirAdicionalFirebase('${id}')" style="background:#e74c3c; color:white; border:none; padding:4px 8px; border-radius:6px; cursor:pointer;">Excluir</button>
+                    <button data-acao="excluir-adicional" data-id="${esc(id)}" style="background:#e74c3c; color:white; border:none; padding:4px 8px; border-radius:6px; cursor:pointer;">Excluir</button>
                 </div>
             `;
         });
@@ -2724,8 +2836,8 @@ function carregarListaAdmin() {
         Object.keys(dados).forEach(id => {
             const p = dados[id];
             const btnDestaque = p.destaque
-                ? `<button onclick="alternarDestaqueProduto('${id}', false)" style="background:#7f8c8d; color:white; border:none; padding:4px 8px; border-radius:6px; cursor:pointer;">❌ Tirar Destaque</button>`
-                : `<button onclick="alternarDestaqueProduto('${id}', true)" style="background:#f1c40f; color:black; border:none; padding:4px 8px; border-radius:6px; cursor:pointer; font-weight:bold;">⭐ Destacar</button>`;
+                ? `<button data-acao="alternar-destaque-produto" data-id="${esc(id)}" data-destaque="false" style="background:#7f8c8d; color:white; border:none; padding:4px 8px; border-radius:6px; cursor:pointer;">❌ Tirar Destaque</button>`
+                : `<button data-acao="alternar-destaque-produto" data-id="${esc(id)}" data-destaque="true" style="background:#f1c40f; color:black; border:none; padding:4px 8px; border-radius:6px; cursor:pointer; font-weight:bold;">⭐ Destacar</button>`;
 
             const categoria = categoriasCardapio[p.categoria];
             const rotuloCategoria = categoria
@@ -2736,8 +2848,8 @@ function carregarListaAdmin() {
                     <span><strong>${esc(p.nome)}</strong> (${rotuloCategoria})</span>
                     <div style="display: flex; gap: 4px;">
                         ${btnDestaque}
-                        <button onclick="preencherEdicaoPorId('${id}')" style="background:#f39c12; color:white; border:none; padding:4px 8px; border-radius:6px; cursor:pointer;">Editar</button>
-                        <button onclick="excluirProduto('${id}')" style="background:#e74c3c; color:white; border:none; padding:4px 8px; border-radius:6px; cursor:pointer;">Excluir</button>
+                        <button data-acao="editar-produto" data-id="${esc(id)}" style="background:#f39c12; color:white; border:none; padding:4px 8px; border-radius:6px; cursor:pointer;">Editar</button>
+                        <button data-acao="excluir-produto" data-id="${esc(id)}" style="background:#e74c3c; color:white; border:none; padding:4px 8px; border-radius:6px; cursor:pointer;">Excluir</button>
                     </div>
                 </div>
             `;
@@ -2893,10 +3005,10 @@ function renderizarCategoriasAdmin() {
                     <span>${esc(TIPOS_CATEGORIA[tipoDaCategoria(id)])} • ${qtd} produto${qtd !== 1 ? 's' : ''}</span>
                 </div>
                 <div class="admin-item-acoes">
-                    <button type="button" class="btn-admin-mini" onclick="moverCategoria('${esc(id)}', -1)" ${indice === 0 ? 'disabled' : ''} aria-label="Subir">▲</button>
-                    <button type="button" class="btn-admin-mini" onclick="moverCategoria('${esc(id)}', 1)" ${indice === lista.length - 1 ? 'disabled' : ''} aria-label="Descer">▼</button>
-                    <button type="button" class="btn-admin-mini editar" onclick="editarCategoria('${esc(id)}')">Editar</button>
-                    <button type="button" class="btn-admin-mini excluir" onclick="excluirCategoria('${esc(id)}')">Excluir</button>
+                    <button type="button" class="btn-admin-mini" data-acao="mover-categoria" data-id="${esc(id)}" data-direcao="-1" ${indice === 0 ? 'disabled' : ''} aria-label="Subir">▲</button>
+                    <button type="button" class="btn-admin-mini" data-acao="mover-categoria" data-id="${esc(id)}" data-direcao="1" ${indice === lista.length - 1 ? 'disabled' : ''} aria-label="Descer">▼</button>
+                    <button type="button" class="btn-admin-mini editar" data-acao="editar-categoria" data-id="${esc(id)}">Editar</button>
+                    <button type="button" class="btn-admin-mini excluir" data-acao="excluir-categoria" data-id="${esc(id)}">Excluir</button>
                 </div>
             </div>
         `;
@@ -3062,8 +3174,8 @@ function renderizarBairrosAdmin() {
                     <span>${taxa === 0 ? '✅ Entrega grátis' : formatarPreco(taxa)}</span>
                 </div>
                 <div class="admin-item-acoes">
-                    <button type="button" class="btn-admin-mini editar" onclick="editarBairro('${esc(id)}')">Editar</button>
-                    <button type="button" class="btn-admin-mini excluir" onclick="excluirBairro('${esc(id)}')">Remover</button>
+                    <button type="button" class="btn-admin-mini editar" data-acao="editar-bairro" data-id="${esc(id)}">Editar</button>
+                    <button type="button" class="btn-admin-mini excluir" data-acao="excluir-bairro" data-id="${esc(id)}">Remover</button>
                 </div>
             </div>
         `;
@@ -3228,7 +3340,7 @@ window.renderizarPedidosAdmin = function () {
                 <div class="pedido-card-pagamento">💳 ${esc(p.pagamento)}${p.troco ? ` (troco para: ${esc(p.troco)})` : ''}</div>
                 <label class="pedido-card-status">
                     <span>Status:</span>
-                    <select class="form-select" onchange="alterarStatusPedido('${esc(p.id)}', this.value)">${opcoesStatus}</select>
+                    <select class="form-select" data-acao-change="alterar-status-pedido" data-pedido-id="${esc(p.id)}">${opcoesStatus}</select>
                 </label>
             </div>
         `;
