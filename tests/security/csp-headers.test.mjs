@@ -31,8 +31,12 @@ test('CSP Headers: vercel.json should have Content-Security-Policy header', () =
   const scriptSrcMatch = cspValue.match(/script-src\s+([^;]+)/);
   assert.ok(scriptSrcMatch?.[1].includes('https://www.gstatic.com'),
     'CSP should allow Firebase SDK scripts from gstatic');
+  assert.ok(scriptSrcMatch?.[1].includes('https://www.google.com/recaptcha/'),
+    'CSP should allow the phone-auth reCAPTCHA script');
   assert.ok(!scriptSrcMatch?.[1].includes('firebaseio.com'),
     'CSP should not allow database hosts to load scripts');
+  assert.ok(cspValue.includes('https://recaptcha.google.com/recaptcha/'),
+    'CSP should allow the phone-auth reCAPTCHA frame');
   assert.ok(cspValue.includes("frame-src 'self' https://*.firebaseio.com"),
     'CSP should allow Firebase regional frames');
   

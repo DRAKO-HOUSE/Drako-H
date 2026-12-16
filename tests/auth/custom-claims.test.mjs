@@ -16,25 +16,18 @@ test('Custom Claims: admin.js should check auth.token.admin claim', () => {
     'admin.js should check admin claim via getIdTokenResult()');
 });
 
-test('Custom Claims: database.rules.json should use auth.token.admin', () => {
+test('Admin access requires both custom claim and UID in admins', () => {
   const rules = JSON.parse(lerArquivo('database.rules.json'));
   
-  // Check that admin rules use auth.token.admin
   const rulesStr = JSON.stringify(rules);
-  assert.ok(rulesStr.includes('auth.token.admin') || rulesStr.includes('auth.token.admin === true'),
-    'database.rules.json should use auth.token.admin for admin checks');
+  assert.ok(rulesStr.includes('auth.token.admin === true'),
+    'Database rules should retain the admin custom claim check');
+  assert.ok(rulesStr.includes("root.child('admins').child(auth.uid).val() === true"),
+    'Database rules should require the authenticated UID in admins');
 });
 
-test('Custom Claims: admin.js should NOT rely on admins/{uid} RTDB read for auth', () => {
+test('Admin UI confirms that the UID is present in admins', () => {
   const adminJs = lerArquivo('admin.js');
-  
-  // Should not have the old pattern of reading admins/{uid} for auth
-  const temLeituraAdmins = adminJs.includes("ref(db, `admins/") || adminJs.includes('admins/${usuario.uid}');
-  
-  if (temLeituraAdmins) {
-    // Allow if it's for a different purpose (e.g., profile data)
-    console.log('[WARN] admin.js still has admins/{uid} read - verify it is not for auth');
-  }
-  
-  assert.ok(true, 'Checked for legacy admin check pattern');
+  assert.ok(adminJs.includes('admins/${usuario.uid}'));
+  assert.ok(adminJs.includes('permissaoUid.val() !== true'));
 });

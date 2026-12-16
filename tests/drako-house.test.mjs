@@ -527,11 +527,13 @@ test('Regras Firebase: database.rules.json valida sabores, combos, clientes e ma
   assert.equal(regras.sabores.$saborId['.validate'], "newData.hasChildren(['nome'])");
   assert.equal(regras.sabores.$saborId.$outro, undefined);
 
-  // Nó clientes: listagem só admin, leitura/gravação por telefone no nó específico
+  // Dados de clientes: somente administradores podem ler ou gravar; clientes usam a API autenticada.
   assert.ok(regras.clientes['.read'].includes("auth.token.admin === true"));
-  assert.equal(regras.clientes.$telefone['.read'], '$telefone.matches(/^[0-9]{10,13}$/)');
-  assert.ok(regras.clientes.$telefone['.write'].includes('newData.exists()'));
-  assert.ok(regras.clientes.$telefone['.write'].includes("auth.token.admin === true"));
+  assert.equal(regras.clientes.$telefone['.read'], undefined);
+  assert.ok(regras.clientes.$telefone['.write'].includes("root.child('admins').child(auth.uid).val() === true"));
+  assert.ok(regras.pedidos.$pedidoId['.write'].includes("!data.exists()"));
+  assert.equal(regras.pedidosStatus.$pedidoId.status['.read'], true);
+  assert.equal(regras.pedidosStatus.$pedidoId['.read'].includes('=== true'), true);
 });
 
 // ============================================================================
@@ -825,10 +827,19 @@ test('Admin: cria novos sabores para combos, valida regras de saboresPermitidos,
 // 3. TESTES DE INTEGRAÇÃO DO SITE DO CLIENTE (script.js REAL)
 // ============================================================================
 
-async function iniciarClienteTeste(banco, storage = criarStorageMemoria(), firebaseInicializadoDepois = false) {
+async function iniciarClienteTeste(banco, storage = criarStorageMemoria(), firebaseInicializadoDepois = false, telefoneAutenticado = '') {
   const doc = criarAmbienteDom(lerArquivo('index.html'));
   const alertas = [];
   const urlsAbertas = [];
+  const usuarioTelefone = telefoneAutenticado
+    ? { phoneNumber: telefoneAutenticado, getIdToken: async () => 'token-de-teste' }
+    : null;
+  const authTeste = () => ({
+    currentUser: usuarioTelefone,
+    onAuthStateChanged(callback) { callback(null); },
+    signInWithEmailAndPassword: async () => {},
+    signOut: async () => {}
+  });
 
   const contexto = {
     window: null,
@@ -839,12 +850,30 @@ async function iniciarClienteTeste(banco, storage = criarStorageMemoria(), fireb
     Date, Math, JSON, Object, Array, Set, Map, Number, String, Boolean, RegExp, Promise, parseFloat, parseInt, isNaN, encodeURIComponent,
     setTimeout, clearTimeout,
     alert: (msg) => alertas.push(String(msg)),
-    fetch: async () => ({ ok: true }),
+    fetch: async (url, opcoes = {}) => {
+      if (url !== '/api/cliente') {return { ok: true, json: async () => ({}) };}
+      const { acao, cliente } = JSON.parse(opcoes.body || '{}');
+      const digitos = String(usuarioTelefone?.phoneNumber || '').replace(/\D/g, '');
+      const telefone = digitos.startsWith('55') && (digitos.length === 12 || digitos.length === 13) ? digitos.slice(2) : digitos;
+      const referencia = banco.criarRef(`clientes/${telefone}`);
+      if (acao === 'consultar') {
+        const snapshot = await referencia.once('value');
+        return { ok: true, json: async () => ({ cliente: snapshot.val() }) };
+      }
+      if (acao === 'salvar') {
+        const snapshot = await referencia.once('value');
+        const dados = { ...(snapshot.val() || {}), ...cliente, telefone, atualizadoEm: Date.now() };
+        await referencia.set(dados);
+        return { ok: true, json: async () => ({ cliente: dados }) };
+      }
+      return { ok: false, status: 400, json: async () => ({ erro: 'Ação inválida.' }) };
+    },
     firebase: {
       apps: firebaseInicializadoDepois ? [] : [{}],
       database: () => ({
         ref: (caminho) => banco.criarRef(caminho)
-      })
+      }),
+      auth: authTeste
     }
   };
   contexto.window = contexto;
@@ -936,7 +965,12 @@ test('Cliente: exibe somente sabores permitidos do combo, respeita quantidade, c
     }
   });
 
-  const { contexto, doc, storage, alertas, urlsAbertas } = await iniciarClienteTeste(banco);
+  const { contexto, doc, storage, alertas, urlsAbertas } = await iniciarClienteTeste(
+    banco,
+    criarStorageMemoria(),
+    false,
+    '+5574999887766'
+  );
 
   // 1) Combo novo mostra apenas sabores permitidos ativos (sab-1 e bat-1; exclui bat-2, sab-pausado e sabor-removido)
   contexto.abrirModalSabores('combo-monstro');
@@ -977,8 +1011,7 @@ test('Cliente: exibe somente sabores permitidos do combo, respeita quantidade, c
   contexto.abrirModalCarrinho();
   const campoTel = doc.getElementById('telefone-cliente');
   campoTel.value = '(74) 9 9988-7766';
-  await campoTel.dispatchEvent({ type: 'blur' });
-  await new Promise(r => setTimeout(r, 20));
+  await doc.querySelector('[data-acao="solicitar-codigo-telefone"]').click();
 
   assert.equal(doc.getElementById('nome-cliente').value, 'Carlos Pereira');
   assert.equal(doc.getElementById('endereco-cliente').value, 'Rua Nova');
@@ -989,6 +1022,7 @@ test('Cliente: exibe somente sabores permitidos do combo, respeita quantidade, c
   // Cliente altera ponto de referência antes de enviar
   doc.getElementById('ponto-referencia').value = 'Portão branco';
   contexto.enviarPedido();
+  await new Promise(r => setTimeout(r, 20));
 
   // Verifica mensagem do WhatsApp com combo + sabores e endereço atualizado
   assert.equal(urlsAbertas.length, 1);
@@ -1018,7 +1052,7 @@ test('Cliente: exibe somente sabores permitidos do combo, respeita quantidade, c
   assert.equal(visita2.doc.getElementById('endereco-salvo-box').style.display, 'flex');
 
   // 5) Retirada em aparelho novo não apaga endereço salvo anteriormente no Firebase
-  const visitaRetirada = await iniciarClienteTeste(banco, criarStorageMemoria());
+  const visitaRetirada = await iniciarClienteTeste(banco, criarStorageMemoria(), false, '+5574999887766');
   visitaRetirada.contexto.alterarQtdRapida('bat-1', 1, 'Batata Bacon', 25);
   visitaRetirada.contexto.abrirModalCarrinho();
   visitaRetirada.contexto.selecionarTipoEntrega('retirada');

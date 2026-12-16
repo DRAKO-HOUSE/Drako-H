@@ -286,6 +286,17 @@
 
                         <label class="form-label" for="telefone-cliente">Telefone (WhatsApp) *</label>
                         <input type="tel" id="telefone-cliente" class="form-input" placeholder="(74) 9 9999-9999" inputmode="tel" autocomplete="tel" maxlength="20" data-acao-input="formatar-telefone">
+                        <div class="verificacao-telefone">
+                            <p>Confirme seu telefone por SMS para buscar ou salvar seu endereço em outros acessos.</p>
+                            <button type="button" class="btn-secundario" data-acao="solicitar-codigo-telefone">Verificar telefone</button>
+                            <div id="confirmacao-codigo-telefone" hidden>
+                                <label class="form-label" for="codigo-sms-cliente">Código recebido por SMS</label>
+                                <input type="text" id="codigo-sms-cliente" class="form-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}">
+                                <button type="button" class="btn-confirmar-adicao" data-acao="confirmar-codigo-telefone">Confirmar código</button>
+                            </div>
+                            <div id="cliente-recaptcha"></div>
+                            <p id="aviso-verificacao-telefone" role="status" aria-live="polite" hidden></p>
+                        </div>
 
                         <div id="grupo-campos-endereco">
                             <!-- Cartão do endereço salvo (aparece quando o cliente já pediu antes neste aparelho) -->

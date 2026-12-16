@@ -10,7 +10,7 @@
     },
     "produtos": {
       ".read": true,
-      ".write": "auth != null && auth.token.admin === true",
+      ".write": "auth != null && auth.token.admin === true && root.child('admins').child(auth.uid).val() === true",
       ".indexOn": [
         "categoria"
       ],
@@ -80,7 +80,7 @@
     },
     "adicionais": {
       ".read": true,
-      ".write": "auth != null && auth.token.admin === true",
+      ".write": "auth != null && auth.token.admin === true && root.child('admins').child(auth.uid).val() === true",
       "$adicionalId": {
         ".validate": "newData.hasChildren(['nome', 'preco'])",
         "nome": {
@@ -93,7 +93,7 @@
     },
     "sabores": {
       ".read": true,
-      ".write": "auth != null && auth.token.admin === true",
+      ".write": "auth != null && auth.token.admin === true && root.child('admins').child(auth.uid).val() === true",
       "$saborId": {
         ".validate": "newData.hasChildren(['nome'])",
         "nome": {
@@ -109,7 +109,7 @@
     },
     "categorias": {
       ".read": true,
-      ".write": "auth != null && auth.token.admin === true",
+      ".write": "auth != null && auth.token.admin === true && root.child('admins').child(auth.uid).val() === true",
       "$categoriaId": {
         ".validate": "newData.hasChildren(['nome', 'tipo', 'ordem'])",
         "nome": {
@@ -134,7 +134,7 @@
     },
     "bairros": {
       ".read": true,
-      ".write": "auth != null && auth.token.admin === true",
+      ".write": "auth != null && auth.token.admin === true && root.child('admins').child(auth.uid).val() === true",
       "$bairroId": {
         ".validate": "newData.hasChildren(['nome', 'taxa'])",
         "nome": {
@@ -150,7 +150,7 @@
     },
     "configuracoes": {
       ".read": true,
-      ".write": "auth != null && auth.token.admin === true",
+      ".write": "auth != null && auth.token.admin === true && root.child('admins').child(auth.uid).val() === true",
       "statusLoja": {
         ".validate": "newData.isBoolean()"
       },
@@ -264,18 +264,17 @@
         }
       },
       "aparenciaHistorico": {
-        ".read": "auth != null && auth.token.admin === true",
-        ".write": "auth != null && auth.token.admin === true",
+        ".read": "auth != null && auth.token.admin === true && root.child('admins').child(auth.uid).val() === true",
+        ".write": "auth != null && auth.token.admin === true && root.child('admins').child(auth.uid).val() === true",
         "$versaoId": {
           ".validate": "newData.hasChildren(['cores', 'tema', 'atualizadoEm'])"
         }
       }
     },
     "clientes": {
-      ".read": "auth != null && auth.token.admin === true",
+      ".read": "auth != null && auth.token.admin === true && root.child('admins').child(auth.uid).val() === true",
       "$telefone": {
-        ".read": "$telefone.matches(/^[0-9]{10,13}$/)",
-        ".write": "newData.exists() || (auth != null && auth.token.admin === true)",
+        ".write": "auth != null && auth.token.admin === true && root.child('admins').child(auth.uid).val() === true",
         ".validate": "$telefone.matches(/^[0-9]{10,13}$/) && newData.hasChildren(['nome', 'telefone', 'atualizadoEm']) && newData.child('telefone').val() === $telefone",
         "nome": {
           ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
@@ -304,13 +303,13 @@
       }
     },
     "pedidos": {
-      ".read": "auth != null && auth.token.admin === true",
+      ".read": "auth != null && auth.token.admin === true && root.child('admins').child(auth.uid).val() === true",
       ".indexOn": [
         "criadoEm",
         "status"
       ],
       "$pedidoId": {
-        ".write": "(auth != null && auth.token.admin === true) || (!data.exists() && newData.child('status').val() === 'Novo')",
+        ".write": "(auth != null && auth.token.admin === true && root.child('admins').child(auth.uid).val() === true) || (!data.exists() && newData.child('status').val() === 'Novo')",
         ".validate": "newData.hasChildren(['codigo', 'criadoEm', 'status', 'tipo', 'cliente', 'itens', 'subtotal', 'taxa', 'total', 'pagamento'])",
         "codigo": {
           ".validate": "newData.isString() && newData.val().length <= 10"
@@ -413,8 +412,8 @@
     },
     "pedidosStatus": {
       "$pedidoId": {
-        ".read": true,
-        ".write": "(auth != null && auth.token.admin === true) || (!data.exists() && newData.child('status').val() === 'Novo')",
+        ".read": "auth != null && auth.token.admin === true && root.child('admins').child(auth.uid).val() === true",
+        ".write": "(auth != null && auth.token.admin === true && root.child('admins').child(auth.uid).val() === true) || (!data.exists() && newData.child('status').val() === 'Novo')",
         ".validate": "newData.hasChildren(['codigo', 'criadoEm', 'status', 'tipo', 'total'])",
         "codigo": {
           ".validate": "newData.isString() && newData.val().length <= 10"
@@ -426,6 +425,7 @@
           ".validate": "newData.isNumber()"
         },
         "status": {
+          ".read": true,
           ".validate": "newData.val() === 'Novo' || newData.val() === 'Em preparo' || newData.val() === 'Saiu para entrega' || newData.val() === 'Entregue' || newData.val() === 'Cancelado'"
         },
         "tipo": {
@@ -445,7 +445,7 @@
     "adminTokens": {
       "$uid": {
         ".read": false,
-        ".write": "auth != null && auth.uid === $uid && auth.token.admin === true"
+        ".write": "auth != null && auth.uid === $uid && auth.token.admin === true && root.child('admins').child(auth.uid).val() === true"
       }
     }
   }

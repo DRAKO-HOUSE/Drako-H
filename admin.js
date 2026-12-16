@@ -94,6 +94,12 @@ onAuthStateChanged(auth, async (usuario) => {
       mostrarErroLogin('Esta conta não tem acesso ao painel.');
       return;
     }
+    const permissaoUid = await get(ref(db, `admins/${usuario.uid}`));
+    if (permissaoUid.val() !== true) {
+      await signOut(auth);
+      mostrarErroLogin('Esta conta não está autorizada em admins/{uid}.');
+      return;
+    }
     $('email-logado').textContent = usuario.email;
     mostrarTela('painel');
     iniciarPainel();

@@ -1362,6 +1362,37 @@ body {
   box-shadow: 0 0 0 3px rgba(81, 110, 3, 0.15);
 }
 
+.verificacao-telefone {
+  display: grid;
+  gap: 8px;
+  margin: -2px 0 4px;
+}
+
+.verificacao-telefone > p:first-child {
+  margin: 0;
+  color: #666;
+  font-size: 0.76rem;
+}
+
+.verificacao-telefone > button {
+  width: 100%;
+}
+
+#confirmacao-codigo-telefone:not([hidden]) {
+  display: grid;
+  gap: 8px;
+}
+
+#aviso-verificacao-telefone {
+  margin: 0;
+  color: #355d05;
+  font-size: 0.8rem;
+}
+
+#aviso-verificacao-telefone.erro {
+  color: #b42318;
+}
+
 .form-row {
   display: flex;
   gap: 10px;

@@ -21,22 +21,34 @@ Este guia orienta a configuração completa do sistema de notificações em segu
 ### 1.3 Configurar Variáveis de Ambiente na Vercel
 1. Acesse o painel do seu projeto na [Vercel](https://vercel.com/) referente ao `drako-house`.
 2. Acesse **Settings** > **Environment Variables**.
-3. Adicione as duas variáveis de ambiente:
+3. Adicione as duas variáveis de ambiente usadas pelas APIs `/api/notificar` e `/api/cliente`:
    - **`FIREBASE_SERVICE_ACCOUNT`**: Cole todo o conteúdo JSON da chave privada copiada no passo 1.2.
    - **`FIREBASE_DATABASE_URL`**: `https://drako-house-default-rtdb.firebaseio.com`
 4. Marque os ambientes: **Production**, **Preview** e **Development**. Salve.
 
-### 1.4 Publicar as Regras do Realtime Database
-1. No Firebase Console, acesse **Realtime Database** > aba **Regras**.
-2. Cole o conteúdo de [database.rules.json](file:///home/anderson/Área%20de%20trabalho/Nova%20pasta%201/Drako-H/database.rules.json) completo e clique em **Publicar**.
+**Nunca** inclua a chave da conta de serviço no repositório, no código do navegador ou em variáveis `VITE_*`.
 
-### 1.5 Ícones do PWA
+### 1.4 Habilitar autenticação por telefone
+1. No Firebase Console, acesse **Authentication** > **Sign-in method** e habilite **Phone**.
+2. Em **Settings** > **Authorized domains**, confira `drako-house.vercel.app`, `drako-house.github.io` e `localhost` para desenvolvimento.
+3. Configure limites e orçamento de SMS no Firebase/Google Cloud. A validação usa reCAPTCHA e o envio de SMS pode estar sujeito a custos e cotas.
+
+O cliente só consulta ou sincroniza `/clientes/{telefone}` após confirmar o código SMS. A API `/api/cliente` valida o ID token e obtém o telefone verificado do token; não confia em um telefone enviado no corpo.
+
+### 1.5 Publicar as Regras do Realtime Database
+1. No Firebase Console, acesse **Realtime Database** > aba **Regras**.
+2. Cole o conteúdo completo de [database.rules.json](./database.rules.json) e clique em **Publicar**.
+3. Confira que o UID do administrador está em `/admins/{uid}` com valor `true` e que a conta tem a claim `admin: true`.
+
+As regras bloqueiam leitura e escrita direta de `/clientes` para clientes; a API serverless acessa os registros com Firebase Admin. Clientes podem criar pedidos novos sujeitos às validações, mas não lê-los. A leitura pública de `pedidosStatus` é limitada ao campo `status`; o restante exige conta admin.
+
+### 1.6 Ícones do PWA
 Adicione os ícones nos tamanhos especificados na pasta `assets/`:
 - `assets/icon-192.png` (192x192 px)
 - `assets/icon-512.png` (512x512 px)
 *(Você pode exportar a partir da logo já existente em `assets/logo.jpeg`).*
 
-### 1.6 Deploy
+### 1.7 Deploy
 Faça o commit e push para o repositório GitHub conectado à Vercel:
 ```bash
 git add .
@@ -44,6 +56,7 @@ git commit -m "feat: suporte a PWA e notificacoes push de pedidos"
 git push origin main
 ```
 Após o deploy, certifique-se de que a Vercel instalou `firebase-admin` via `package.json`.
+O endpoint `/api/cliente` e os headers CSP também entram em vigor no novo deploy; não publique as regras até confirmar os UIDs administradores na lista `/admins`.
 
 ---
 
@@ -86,3 +99,5 @@ Para garantir que o Android não suspenda o Service Worker quando o celular esti
 | 8 | **Resiliência do Checkout** | Desative o Wi-Fi/4G logo após o pedido ou aponte temporariamente a URL para uma rota inexistente. | O pedido abre normalmente a janela do WhatsApp e não trava o cliente. |
 | 9 | **Segurança de regras** | Tente ler `adminTokens` ou escrever em `pedidos/{id}/notificado` sem estar logado. | Leitura/escrita rejeitada com `PERMISSION_DENIED`. |
 | 10 | **Instalação do PWA** | Abra o painel no navegador móvel. | Banner/opção de instalação disponível; ao abrir exibe sem barra de endereço do navegador (`display: standalone`). |
+| 11 | **Endereço do cliente** | No checkout, confirme o telefone por SMS, salve um pedido e consulte novamente a partir de uma sessão autenticada com o mesmo número. | A API retorna somente o registro associado ao telefone verificado; sem ID token de telefone, consulta/gravação retorna `401` ou `403`. |
+| 12 | **Leitura de status** | Leia `pedidosStatus/{id}/status` sem login e tente ler o nó `pedidosStatus/{id}` completo. | O status é legível; o objeto completo e os dados de pedido são negados. |
