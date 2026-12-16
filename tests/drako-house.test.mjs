@@ -898,6 +898,7 @@ test('Cliente: acompanha abertura e fechamento da loja após inicialização do 
   assert.equal(contexto.lojaAbertaParaPedidos, false);
   assert.equal(overlay.style.display, 'flex');
   assert.equal(botaoFinalizar.disabled, true);
+  assert.equal(doc.getElementById('texto-status-loja').innerText, 'Loja fechada no momento');
 
   await doc.getElementById('btn-visualizar-cardapio').click();
   assert.equal(overlay.style.display, 'none');
@@ -912,6 +913,27 @@ test('Cliente: acompanha abertura e fechamento da loja após inicialização do 
   assert.equal(contexto.lojaAbertaParaPedidos, false);
   assert.equal(overlay.style.display, 'flex');
   assert.equal(botaoFinalizar.disabled, true);
+});
+
+test('Cliente: status ausente bloqueia pedidos e não usa fallback de loja aberta', async () => {
+  const html = lerArquivo('index.html');
+  assert.match(html, /id="texto-status-loja" aria-live="polite">Carregando status\.\.\./);
+  assert.match(html, /id="btn-finalizar"[^>]*disabled aria-disabled="true"/);
+
+  const { contexto, doc, alertas, urlsAbertas } = await iniciarClienteTeste(
+    criarBancoMemoria(),
+    criarStorageMemoria(),
+    true
+  );
+
+  assert.equal(contexto.lojaAbertaParaPedidos, null);
+  assert.equal(doc.getElementById('texto-status-loja').innerText, 'Status da loja indisponível');
+  assert.equal(doc.getElementById('overlay-fechado').style.display, 'flex');
+  assert.equal(doc.getElementById('btn-finalizar').disabled, true);
+
+  contexto.enviarPedido();
+  assert.equal(alertas.at(-1), 'Não foi possível confirmar se a loja está aberta. Tente novamente mais tarde.');
+  assert.equal(urlsAbertas.length, 0);
 });
 
 test('Cliente: exibe somente sabores permitidos do combo, respeita quantidade, compatibiliza combos antigos e integra com WhatsApp e clientes', async () => {

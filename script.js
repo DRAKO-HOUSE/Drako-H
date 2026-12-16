@@ -1664,7 +1664,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (botao) {
-            botao.disabled = !window.lojaAbertaParaPedidos || (minimo > 0 && !atingiu);
+            const minimoAtendido = minimo <= 0 || atingiu;
+            botao.dataset.pedidoMinimoAtendido = String(minimoAtendido);
+            botao.disabled = window.lojaAbertaParaPedidos !== true || !minimoAtendido;
             botao.setAttribute('aria-disabled', botao.disabled ? 'true' : 'false');
         }
     }
@@ -1830,8 +1832,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- Finalização e Envio do Pedido via WhatsApp ---
 
     window.enviarPedido = () => {
-        if (typeof window.lojaAbertaParaPedidos !== 'undefined' && !window.lojaAbertaParaPedidos) {
-            alert("A loja está fechada no momento e não está aceitando novos pedidos.");
+        if (window.lojaAbertaParaPedidos !== true) {
+            alert(window.lojaAbertaParaPedidos === false
+                ? 'A loja está fechada no momento e não está aceitando novos pedidos.'
+                : 'Não foi possível confirmar se a loja está aberta. Tente novamente mais tarde.');
             return;
         }
 
@@ -2410,46 +2414,74 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // --- Monitoramento do Status da Loja ---
 
-window.lojaAbertaParaPedidos = true;
+window.lojaAbertaParaPedidos = null;
+
+function atualizarApresentacaoStatusLoja(estado) {
+    const estaAberta = estado === true;
+    const estaFechada = estado === false;
+    window.lojaAbertaParaPedidos = estaAberta ? true : estaFechada ? false : null;
+
+    const overlay = document.getElementById('overlay-fechado');
+    const tituloOverlay = document.getElementById('titulo-overlay-status-loja');
+    const mensagemOverlay = document.getElementById('mensagem-overlay-status-loja');
+    const dot = document.getElementById('status-dot');
+    const txtStatus = document.getElementById('texto-status-loja');
+    const btnFinalizar = document.getElementById('btn-finalizar');
+
+    if (estaAberta) {
+        if (txtStatus) {txtStatus.innerText = 'Aberto para Pedidos';}
+        if (dot) {dot.className = 'status-dot';}
+        if (tituloOverlay) {tituloOverlay.innerText = 'LOJA ABERTA';}
+        if (mensagemOverlay) {mensagemOverlay.innerText = 'A loja está aceitando pedidos.';}
+        if (overlay) {overlay.style.display = 'none';}
+    } else if (estaFechada) {
+        if (txtStatus) {txtStatus.innerText = 'Loja fechada no momento';}
+        if (dot) {dot.className = 'status-dot fechado';}
+        if (tituloOverlay) {tituloOverlay.innerText = 'LOJA FECHADA';}
+        if (mensagemOverlay) {mensagemOverlay.innerText = 'No momento não estamos aceitando pedidos pelo delivery.';}
+        if (overlay) {overlay.style.display = 'flex';}
+    } else {
+        if (txtStatus) {txtStatus.innerText = 'Status da loja indisponível';}
+        if (dot) {dot.className = 'status-dot carregando';}
+        if (tituloOverlay) {tituloOverlay.innerText = 'STATUS INDISPONÍVEL';}
+        if (mensagemOverlay) {mensagemOverlay.innerText = 'Não foi possível confirmar se a loja está aberta. Os pedidos estão temporariamente bloqueados.';}
+        if (overlay) {overlay.style.display = 'flex';}
+    }
+
+    if (btnFinalizar) {
+        const minimoAtendido = btnFinalizar.dataset.pedidoMinimoAtendido !== 'false';
+        btnFinalizar.disabled = !estaAberta || !minimoAtendido;
+        btnFinalizar.setAttribute('aria-disabled', btnFinalizar.disabled ? 'true' : 'false');
+        btnFinalizar.style.opacity = btnFinalizar.disabled ? '0.5' : '1';
+        btnFinalizar.style.cursor = btnFinalizar.disabled ? 'not-allowed' : 'pointer';
+        btnFinalizar.title = estaFechada
+            ? 'Loja fechada no momento'
+            : estaAberta ? '' : 'Aguardando confirmação do status da loja';
+    }
+}
 
 function monitorarStatusLoja() {
-    if (!firebaseDisponivel()) {return;}
+    if (!firebaseDisponivel()) {
+        atualizarApresentacaoStatusLoja(null);
+        mostrarToast('Não foi possível conectar ao Firebase para verificar o status da loja.', 'erro');
+        return;
+    }
+
     firebase.database().ref('configuracoes/statusLoja').on('value', (snapshot) => {
-        const val = snapshot.val();
-        const estaAberta = val !== false;
-        window.lojaAbertaParaPedidos = estaAberta;
-
-        const overlay = document.getElementById('overlay-fechado');
-        const dot = document.getElementById('status-dot');
-        const txtStatus = document.getElementById('texto-status-loja');
-        const btnFinalizar = document.getElementById('btn-finalizar');
-
-        if (dot && txtStatus) {
-            if (estaAberta) {
-                dot.className = 'status-dot';
-                txtStatus.innerText = 'Aberto para Pedidos';
-            } else {
-                dot.className = 'status-dot fechado';
-                txtStatus.innerText = 'Loja fechada no momento';
-            }
+        const estado = snapshot.val();
+        if (typeof estado !== 'boolean') {
+            atualizarApresentacaoStatusLoja(null);
+            return;
         }
 
-        if (overlay) {
-            if (estaAberta) {
-                overlay.style.display = 'none';
-                document.body.style.overflow = 'auto';
-            } else {
-                // Notifica que está fechado, mas não trava navegação após fechar
-                overlay.style.display = 'flex';
-            }
-        }
-
-        if (btnFinalizar) {
-            btnFinalizar.disabled = !estaAberta;
-            btnFinalizar.style.opacity = estaAberta ? '1' : '0.5';
-            btnFinalizar.style.cursor = estaAberta ? 'pointer' : 'not-allowed';
-            btnFinalizar.title = estaAberta ? '' : 'Loja fechada no momento';
-        }
+        atualizarApresentacaoStatusLoja(estado);
+    }, (erro) => {
+        atualizarApresentacaoStatusLoja(null);
+        const detalhe = erro?.code || erro?.message;
+        mostrarToast(
+            `Não foi possível verificar o status da loja${detalhe ? ` (${detalhe})` : ''}. Os pedidos estão bloqueados.`,
+            'erro'
+        );
     });
 }
 // --- Identidade Visual (Cores & Branding) ---

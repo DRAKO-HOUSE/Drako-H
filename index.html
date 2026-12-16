@@ -23,9 +23,9 @@
     <!-- Overlay de Loja Fechada -->
     <div id="overlay-fechado">
         <div class="fechado-box">
-            <h1>LOJA FECHADA</h1>
-            <p>No momento não estamos aceitando pedidos pelo delivery.</p>
-            <p style="font-size: 0.9rem; color: #bbb; margin-top: 8px;">Retornaremos em breve! Você pode continuar visualizando nosso cardápio.</p>
+            <h1 id="titulo-overlay-status-loja">Verificando status da loja</h1>
+            <p id="mensagem-overlay-status-loja">Estamos confirmando se a loja está aceitando pedidos.</p>
+            <p style="font-size: 0.9rem; color: #bbb; margin-top: 8px;">Você pode continuar visualizando nosso cardápio.</p>
             <button id="btn-visualizar-cardapio" class="btn-secundario" style="margin-top: 18px; width: 100%; border-radius: 12px; padding: 12px;">Visualizar Cardápio</button>
         </div>
     </div>
@@ -35,8 +35,8 @@
         <div class="header-content">
             <div class="header-pills">
                 <div class="status-loja-pill" id="badge-status-loja">
-                    <span class="status-dot" id="status-dot"></span>
-                    <span id="texto-status-loja">Aberto para Pedidos</span>
+                    <span class="status-dot carregando" id="status-dot"></span>
+                    <span id="texto-status-loja" aria-live="polite">Carregando status...</span>
                 </div>
                 <!-- Atalho para "Meus pedidos": só aparece depois que o cliente faz o primeiro pedido -->
                 <button type="button" class="status-loja-pill btn-meus-pedidos-pill" id="btn-meus-pedidos-topo" data-acao="abrir-meus-pedidos" style="display: none;">
@@ -394,7 +394,7 @@
             </div>
 
             <div class="modal-rodape" style="flex-direction: column; gap: 8px;">
-                <button id="btn-finalizar" class="btn-enviar-whatsapp" data-acao="enviar-pedido">
+                <button id="btn-finalizar" class="btn-enviar-whatsapp" data-acao="enviar-pedido" disabled aria-disabled="true">
                     <span>Finalizar via WhatsApp</span>
                     <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.598 2.669-.699c.969.539 1.77.828 2.791.831 3.18 0 5.768-2.587 5.768-5.766 0-3.18-2.588-5.767-5.768-5.767zm7.683 5.766c0 4.237-3.447 7.684-7.683 7.684-1.328 0-2.457-.34-3.48-.925l-4.551 1.192 1.213-4.436c-.66-1.077-1.042-2.336-1.042-3.515 0-4.237 3.448-7.684 7.684-7.684 4.237 0 7.683 3.447 7.683 7.684zm-3.328 3.52c-.179-.089-1.057-.522-1.221-.582-.163-.06-.282-.089-.401.089-.119.179-.462.582-.566.701-.104.119-.209.134-.388.045-.179-.089-.757-.279-1.442-.89-.533-.475-.893-1.062-1.002-1.241-.109-.179-.012-.276.078-.365.081-.08.179-.209.268-.313.089-.104.119-.179.179-.298.06-.119.03-.224-.015-.313-.045-.089-.401-.967-.55-1.325-.145-.349-.292-.301-.401-.307-.104-.005-.224-.007-.343-.007s-.313.045-.477.224c-.164.179-.626.612-.626 1.492s.641 1.731.73 1.85c.089.119 1.261 1.926 3.056 2.7 1.795.775 1.795.517 2.122.487.328-.03 1.057-.432 1.206-.85.149-.418.149-.775.104-.85-.045-.075-.164-.119-.343-.208z"/></svg>
                 </button>
