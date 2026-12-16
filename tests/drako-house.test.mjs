@@ -936,6 +936,33 @@ test('Cliente: status ausente bloqueia pedidos e não usa fallback de loja abert
   assert.equal(urlsAbertas.length, 0);
 });
 
+test('Cliente: oculta categorias sem produtos ativos da página e da navegação', async () => {
+  const banco = criarBancoMemoria({
+    categorias: {
+      disponivel: { nome: 'Disponíveis', tipo: 'simples', ordem: 1 },
+      vazia: { nome: 'Sem produtos', tipo: 'simples', ordem: 2 },
+      pausada: { nome: 'Pausados', tipo: 'simples', ordem: 3 }
+    },
+    produtos: {
+      ativo: { nome: 'Produto ativo', categoria: 'disponivel', precoM: 12, disponivel: true },
+      indisponivel: { nome: 'Produto pausado', categoria: 'pausada', precoM: 10, disponivel: false }
+    }
+  });
+  const { doc } = await iniciarClienteTeste(banco);
+  const links = doc.querySelectorAll('#nav-categorias a[data-categoria-dinamica]');
+  const linkDisponivel = links.find(link => link.getAttribute('data-categoria-dinamica') === 'disponivel');
+  const linkVazio = links.find(link => link.getAttribute('data-categoria-dinamica') === 'vazia');
+  const linkPausado = links.find(link => link.getAttribute('data-categoria-dinamica') === 'pausada');
+
+  assert.equal(doc.getElementById('disponivel').style.display, 'block');
+  assert.equal(linkDisponivel.style.display, 'inline-flex');
+  assert.equal(doc.getElementById('vazia').style.display, 'none');
+  assert.equal(linkVazio.style.display, 'none');
+  assert.equal(doc.getElementById('pausada').style.display, 'none');
+  assert.equal(linkPausado.style.display, 'none');
+  assert.equal(doc.getElementById('cardapio-sem-produtos').hidden, true);
+});
+
 test('Cliente: exibe somente sabores permitidos do combo, respeita quantidade, compatibiliza combos antigos e integra com WhatsApp e clientes', async () => {
   const banco = criarBancoMemoria({
     configuracoes: {

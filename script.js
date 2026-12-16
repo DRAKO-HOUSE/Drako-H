@@ -373,6 +373,36 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    function atualizarVisibilidadeCategorias(qtdPorCategoria, qtdDestaques) {
+        const nav = document.getElementById('nav-categorias');
+        const destaques = document.getElementById('destaques');
+        const linkDestaques = document.getElementById('link-nav-destaques');
+        const linksCategorias = Array.from(nav?.querySelectorAll('a[data-categoria-dinamica]') || []);
+
+        if (destaques) {destaques.style.display = qtdDestaques > 0 ? 'block' : 'none';}
+        if (linkDestaques) {linkDestaques.style.display = qtdDestaques > 0 ? 'inline-flex' : 'none';}
+
+        categoriasOrdenadas().forEach(([id]) => {
+            const temProdutosAtivos = (qtdPorCategoria[id] || 0) > 0;
+            const secao = document.getElementById(id);
+            const link = linksCategorias.find(item => item.getAttribute('data-categoria-dinamica') === id);
+            if (secao) {secao.style.display = temProdutosAtivos ? 'block' : 'none';}
+            if (link) {link.style.display = temProdutosAtivos ? 'inline-flex' : 'none';}
+        });
+
+        const linksNav = Array.from(nav?.querySelectorAll('a') || []);
+        const linkAtivo = linksNav.find(link => link.classList.contains('active'));
+        if (linkAtivo?.style.display === 'none') {linkAtivo.classList.remove('active');}
+        if (!linksNav.some(link => link.classList.contains('active') && link.style.display !== 'none')) {
+            const primeiroVisivel = linksNav.find(link => link.style.display !== 'none');
+            primeiroVisivel?.classList.add('active');
+        }
+
+        const totalAtivos = Object.values(qtdPorCategoria).reduce((total, quantidade) => total + quantidade, 0);
+        const avisoSemProdutos = document.getElementById('cardapio-sem-produtos');
+        if (avisoSemProdutos) {avisoSemProdutos.hidden = totalAtivos > 0;}
+    }
+
     function renderizarListasCardapio(dados) {
         garantirSecoesCategorias();
 
@@ -419,30 +449,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const qtd = qtdPorCategoria[id] || 0;
             const contador = document.getElementById(`contador-${id}`);
             if (contador) {contador.innerText = `${qtd} item${qtd !== 1 ? 's' : ''}`;}
-            const lista = document.getElementById(`lista-${id}`);
-            if (lista && qtd === 0) {
-                lista.innerHTML = '<p style="color:#888; font-size:0.9rem; padding:15px;">Nenhum produto cadastrado nesta categoria.</p>';
-            }
         });
 
-        // Controle de visibilidade da seção de destaques
-        const secDestaques = document.getElementById('destaques');
-        const navDestaques = document.getElementById('link-nav-destaques');
-
-        if (secDestaques && navDestaques) {
-            if (qtdDestaques === 0) {
-                secDestaques.style.display = 'none';
-                navDestaques.style.display = 'none';
-                if (navDestaques.classList.contains('active')) {
-                    navDestaques.classList.remove('active');
-                    const primeiroLink = document.querySelector('.menu-categorias a[data-categoria-dinamica]');
-                    if (primeiroLink) {primeiroLink.classList.add('active');}
-                }
-            } else {
-                secDestaques.style.display = 'block';
-                navDestaques.style.display = 'inline-flex';
-            }
-        }
+        atualizarVisibilidadeCategorias(qtdPorCategoria, qtdDestaques);
 
         // Atualizar botões de rolagem dos carrosséis
         configurarBotoesCarrossel();
@@ -457,8 +466,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const containers = ['lista-destaques', ...categoriasOrdenadas().map(([id]) => `lista-${id}`)];
         containers.forEach(cid => {
             const el = document.getElementById(cid);
-            if (el) {el.innerHTML = '<p style="color:#888; font-size:0.9rem; padding:15px;">Nenhum produto cadastrado nesta categoria.</p>';}
+            if (el) {el.innerHTML = '';}
         });
+        atualizarVisibilidadeCategorias({}, 0);
     }
 
     // --- Monitoramento Firebase Otimizado ---
