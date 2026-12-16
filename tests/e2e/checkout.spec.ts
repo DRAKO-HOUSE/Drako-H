@@ -21,6 +21,9 @@ test.describe('Checkout e Finalização', () => {
     // Verifica se seção de checkout está visível (sempre visível quando há itens)
     await expect(page.locator('#secao-checkout-formulario')).toBeVisible();
     await expect(page.locator('#nome-cliente')).toBeVisible();
+    await expect(page.locator('#telefone-cliente')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Verificar telefone' })).toHaveCount(0);
+    await expect(page.locator('#codigo-sms-cliente')).toHaveCount(0);
   });
 
   test('deve preencher dados do cliente no checkout', async ({ page }) => {

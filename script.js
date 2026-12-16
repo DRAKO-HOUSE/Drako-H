@@ -78,9 +78,6 @@ const CACHE_KEY_BAIRROS = 'drako_cache_bairros_v1';
 const CACHE_KEY_ENTREGA = 'drako_cache_entrega_v1';
 const CHAVE_CLIENTE = 'drako_cliente_v1';
 const CHAVE_MEUS_PEDIDOS = 'drako_meus_pedidos_v1';
-const URL_API_CLIENTE = window.location?.hostname === 'drako-house.github.io'
-    ? 'https://drako-house.vercel.app/api/cliente'
-    : '/api/cliente';
 
 function lerLocal(chave, padrao = null) {
     try {
@@ -1321,7 +1318,7 @@ document.addEventListener('DOMContentLoaded', () => {
         atualizarTotalGeral();
     };
 
-    // --- Cadastro do cliente local e sincronização protegida por telefone verificado ---
+    // --- Cadastro local do cliente ---
 
     function lerClienteSalvo() {
         return lerLocal(CHAVE_CLIENTE, null);
@@ -1379,198 +1376,11 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    let confirmacaoTelefone = null;
-    let telefoneAguardandoVerificacao = '';
-    let verificadorRecaptcha = null;
-
-    function normalizarTelefoneCliente(telefone) {
+    function normalizarTelefoneLocal(telefone) {
         const digitos = somenteDigitos(telefone);
         return digitos.startsWith('55') && (digitos.length === 12 || digitos.length === 13)
             ? digitos.slice(2)
             : digitos;
-    }
-
-    function formatarTelefoneE164(telefone) {
-        const digitos = somenteDigitos(telefone);
-        return `+${digitos.startsWith('55') && (digitos.length === 12 || digitos.length === 13) ? digitos : `55${digitos}`}`;
-    }
-
-    function mostrarAvisoVerificacaoTelefone(mensagem, erro = false) {
-        const aviso = document.getElementById('aviso-verificacao-telefone');
-        if (!aviso) {return;}
-        aviso.textContent = mensagem;
-        aviso.className = erro ? 'admin-aviso erro' : 'admin-aviso';
-        aviso.hidden = !mensagem;
-    }
-
-    function obterUsuarioTelefoneVerificado(telefone) {
-        if (!firebaseDisponivel() || !firebase.auth) {return null;}
-        const usuario = firebase.auth().currentUser;
-        return usuario?.phoneNumber
-            && normalizarTelefoneCliente(usuario.phoneNumber) === normalizarTelefoneCliente(telefone)
-            ? usuario
-            : null;
-    }
-
-    async function chamarApiCliente(acao, cliente) {
-        const telefone = document.getElementById('telefone-cliente')?.value || '';
-        const usuario = obterUsuarioTelefoneVerificado(telefone);
-        if (!usuario) {
-            throw new Error('Verifique a posse deste telefone por SMS antes de sincronizar o endereço.');
-        }
-
-        const token = await usuario.getIdToken();
-        const resposta = await fetch(URL_API_CLIENTE, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                Authorization: `Bearer ${token}`
-            },
-            body: JSON.stringify({ acao, cliente })
-        });
-        const resultado = await resposta.json().catch(() => null);
-        if (!resposta.ok) {
-            throw new Error(resultado?.erro || `A API de clientes respondeu com HTTP ${resposta.status}.`);
-        }
-        if (!resultado || !Object.hasOwn(resultado, 'cliente')) {
-            throw new Error('A API de clientes retornou uma resposta inválida.');
-        }
-        return resultado.cliente;
-    }
-
-    function preencherCamposCliente(dados, telefoneDigitos) {
-        const telefoneAtual = somenteDigitos(document.getElementById('telefone-cliente')?.value);
-        if (telefoneAtual !== telefoneDigitos) {return;}
-
-        const campoNome = document.getElementById('nome-cliente');
-        const campoEndereco = document.getElementById('endereco-cliente');
-        const campoNumero = document.getElementById('numero-casa');
-        const campoReferencia = document.getElementById('ponto-referencia');
-        if (campoNome && dados.nome) {campoNome.value = dados.nome;}
-        if (campoEndereco && dados.endereco !== undefined) {campoEndereco.value = dados.endereco || '';}
-        if (campoNumero && dados.numero !== undefined) {campoNumero.value = dados.numero || '';}
-        if (campoReferencia && dados.referencia !== undefined) {campoReferencia.value = dados.referencia || '';}
-
-        selecionarBairroSalvo(dados);
-        calcularFrete();
-        if (temEnderecoCompleto(dados)) {mostrarModoEndereco('campos');}
-        gravarLocal(CHAVE_CLIENTE, {
-            nome: dados.nome || campoNome?.value.trim() || '',
-            telefone: telefoneDigitos,
-            endereco: dados.endereco || '',
-            numero: dados.numero || '',
-            bairroId: bairroSelecionado()?.id || '',
-            bairroNome: dados.bairro || bairroSelecionado()?.nome || '',
-            referencia: dados.referencia || ''
-        });
-    }
-
-    // Consulta os dados somente quando o usuário está autenticado com o mesmo telefone.
-    async function buscarClientePorTelefone(telefoneDigitos) {
-        if (!telefoneValido(telefoneDigitos)) {return false;}
-        try {
-            const dados = await chamarApiCliente('consultar');
-            if (!dados) {
-                mostrarAvisoVerificacaoTelefone('Telefone confirmado. Não há endereço salvo para este número; preencha os dados uma vez.');
-                return true;
-            }
-            preencherCamposCliente(dados, telefoneDigitos);
-            mostrarAvisoVerificacaoTelefone('Telefone confirmado. Confira os dados do endereço salvo.');
-            return true;
-        } catch (err) {
-            mostrarAvisoVerificacaoTelefone(err.message || 'Não foi possível consultar os dados salvos.', true);
-            return false;
-        }
-    }
-
-    async function solicitarCodigoTelefone() {
-        const telefone = somenteDigitos(document.getElementById('telefone-cliente')?.value);
-        if (!telefoneValido(telefone)) {
-            mostrarAvisoVerificacaoTelefone('Digite um telefone válido com DDD antes de solicitar o código.', true);
-            return;
-        }
-
-        if (obterUsuarioTelefoneVerificado(telefone)) {
-            await buscarClientePorTelefone(telefone);
-            return;
-        }
-        if (!firebaseDisponivel() || !firebase.auth) {
-            mostrarAvisoVerificacaoTelefone('A autenticação Firebase não está disponível. Confira sua conexão.', true);
-            return;
-        }
-
-        const botao = document.querySelector('[data-acao="solicitar-codigo-telefone"]');
-        if (botao) {botao.disabled = true;}
-        try {
-            if (!verificadorRecaptcha) {
-                verificadorRecaptcha = new firebase.auth.RecaptchaVerifier('cliente-recaptcha', { size: 'invisible' });
-            }
-            confirmacaoTelefone = await firebase.auth().signInWithPhoneNumber(formatarTelefoneE164(telefone), verificadorRecaptcha);
-            telefoneAguardandoVerificacao = normalizarTelefoneCliente(telefone);
-            document.getElementById('confirmacao-codigo-telefone').hidden = false;
-            document.getElementById('codigo-sms-cliente').focus();
-            mostrarAvisoVerificacaoTelefone('Enviamos um código por SMS. Digite-o para buscar ou salvar seu endereço.');
-        } catch (erro) {
-            verificadorRecaptcha?.clear();
-            verificadorRecaptcha = null;
-            const mensagens = {
-                'auth/invalid-phone-number': 'O telefone informado não é válido.',
-                'auth/operation-not-allowed': 'A autenticação por telefone não está habilitada no Firebase.',
-                'auth/captcha-check-failed': 'Não foi possível validar o reCAPTCHA. Tente novamente.',
-                'auth/too-many-requests': 'Muitas tentativas de SMS. Aguarde antes de tentar novamente.',
-                'auth/quota-exceeded': 'A cota de SMS do Firebase foi excedida.',
-                'auth/network-request-failed': 'Sem conexão. Verifique a internet e tente novamente.'
-            };
-            mostrarAvisoVerificacaoTelefone(mensagens[erro.code] || `Não foi possível enviar o código SMS (${erro.code || 'erro desconhecido'}).`, true);
-        } finally {
-            if (botao) {botao.disabled = false;}
-        }
-    }
-
-    async function confirmarCodigoTelefone() {
-        const codigo = document.getElementById('codigo-sms-cliente')?.value.trim() || '';
-        const telefoneAtual = normalizarTelefoneCliente(document.getElementById('telefone-cliente')?.value || '');
-        if (!confirmacaoTelefone || !telefoneAguardandoVerificacao || telefoneAtual !== telefoneAguardandoVerificacao) {
-            mostrarAvisoVerificacaoTelefone('Solicite um novo código para o telefone atual.', true);
-            return;
-        }
-        if (!/^\d{6}$/.test(codigo)) {
-            mostrarAvisoVerificacaoTelefone('Digite o código de 6 números recebido por SMS.', true);
-            return;
-        }
-
-        const botao = document.querySelector('[data-acao="confirmar-codigo-telefone"]');
-        if (botao) {botao.disabled = true;}
-        try {
-            const credencial = await confirmacaoTelefone.confirm(codigo);
-            if (normalizarTelefoneCliente(credencial.user.phoneNumber) !== telefoneAtual) {
-                throw new Error('O telefone confirmado não corresponde ao telefone informado.');
-            }
-            confirmacaoTelefone = null;
-            document.getElementById('confirmacao-codigo-telefone').hidden = true;
-            await buscarClientePorTelefone(somenteDigitos(document.getElementById('telefone-cliente').value));
-        } catch (erro) {
-            const mensagem = erro.code === 'auth/invalid-verification-code'
-                ? 'O código informado está incorreto. Confira o SMS e tente novamente.'
-                : erro.message || 'Não foi possível confirmar o código SMS.';
-            mostrarAvisoVerificacaoTelefone(mensagem, true);
-        } finally {
-            if (botao) {botao.disabled = false;}
-        }
-    }
-
-    function configurarBuscaClientePorTelefone() {
-        const campoTelefone = document.getElementById('telefone-cliente');
-        if (!campoTelefone) {return;}
-        campoTelefone.addEventListener('input', () => {
-            const telefoneAtual = normalizarTelefoneCliente(campoTelefone.value);
-            if (telefoneAtual !== telefoneAguardandoVerificacao) {
-                confirmacaoTelefone = null;
-                telefoneAguardandoVerificacao = '';
-                document.getElementById('confirmacao-codigo-telefone').hidden = true;
-            }
-            document.getElementById('codigo-sms-cliente').value = '';
-        });
     }
 
     // 'cartao' = mostra o endereço salvo resumido; 'campos' = mostra o formulário
@@ -1615,9 +1425,9 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('endereco-cliente')?.focus();
     };
 
-    async function salvarCliente(dados) {
+    function salvarCliente(dados) {
         const clienteAnterior = lerClienteSalvo() || {};
-        const anterior = normalizarTelefoneCliente(clienteAnterior.telefone) === normalizarTelefoneCliente(dados.telefone)
+        const anterior = normalizarTelefoneLocal(clienteAnterior.telefone) === normalizarTelefoneLocal(dados.telefone)
             ? clienteAnterior
             : {};
         // Na retirada não há endereço novo: mantém o endereço que já estava salvo
@@ -1633,22 +1443,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 referencia: dados.referencia
             };
         gravarLocal(CHAVE_CLIENTE, cliente);
-        if (!obterUsuarioTelefoneVerificado(cliente.telefone)) {return;}
-
-        try {
-            const dadosSincronizados = { nome: cliente.nome || '' };
-            if (dados.tipo !== 'retirada') {
-                Object.assign(dadosSincronizados, {
-                    endereco: cliente.endereco || '',
-                    numero: cliente.numero || '',
-                    bairro: cliente.bairroNome || cliente.bairro || '',
-                    referencia: cliente.referencia || ''
-                });
-            }
-            await chamarApiCliente('salvar', dadosSincronizados);
-        } catch (erro) {
-            mostrarToast(`O pedido continua disponível pelo WhatsApp, mas o endereço não foi sincronizado: ${erro.message}`, 'erro');
-        }
     }
 
     function atualizarTotalGeral() {
@@ -2272,8 +2066,6 @@ document.addEventListener('DOMContentLoaded', () => {
             case 'selecionar-tipo-entrega': window.selecionarTipoEntrega(alvo.dataset.tipo); break;
             case 'editar-endereco-salvo': window.editarEnderecoSalvo(); break;
             case 'usar-outro-endereco': window.usarOutroEndereco(); break;
-            case 'solicitar-codigo-telefone': await solicitarCodigoTelefone(); break;
-            case 'confirmar-codigo-telefone': await confirmarCodigoTelefone(); break;
             case 'selecionar-pagamento': window.selecionarPagamento(alvo.dataset.forma, alvo); break;
             case 'enviar-pedido': window.enviarPedido(); break;
             case 'fechar-dados-entrega': window.fecharDadosEntrega(); break;
@@ -2420,7 +2212,6 @@ document.addEventListener('DOMContentLoaded', () => {
         renderizarSkeletonsIniciais();
     }
     popularSelectBairros();
-    configurarBuscaClientePorTelefone();
     document.getElementById('bairro-texto')?.addEventListener('input', () => calcularFrete());
     atualizarBotaoMeusPedidos();
     monitorarCategorias();
