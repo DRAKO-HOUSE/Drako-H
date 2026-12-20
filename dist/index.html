@@ -14,9 +14,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <!-- Prevenção Instantânea de Flash de Tema Incorreto (Anti-FOUC) -->
-  <script type="module" crossorigin src="/assets/index-MWGRfLFR.js"></script>
-  <link rel="modulepreload" crossorigin href="/assets/style-BQIiZAhW.js">
-  <link rel="stylesheet" crossorigin href="/assets/style-BsPDCB9U.css">
+  <script type="module" crossorigin src="/assets/index-t3Gp7DSK.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/style-DHL8y3xY.js">
+  <link rel="stylesheet" crossorigin href="/assets/style-BaGlCdVN.css">
 </head>
 
 <body>
@@ -27,7 +27,7 @@
             <h1>LOJA FECHADA</h1>
             <p>No momento não estamos aceitando pedidos pelo delivery.</p>
             <p style="font-size: 0.9rem; color: #bbb; margin-top: 8px;">Retornaremos em breve! Você pode continuar visualizando nosso cardápio.</p>
-            <button onclick="document.getElementById('overlay-fechado').style.display='none'" class="btn-secundario" style="margin-top: 18px; width: 100%; border-radius: 12px; padding: 12px;">Visualizar Cardápio</button>
+            <button id="btn-visualizar-cardapio" class="btn-secundario" style="margin-top: 18px; width: 100%; border-radius: 12px; padding: 12px;">Visualizar Cardápio</button>
         </div>
     </div>
 
@@ -118,9 +118,9 @@
             <button class="btn-acesso-admin" id="btn-rodape-meus-pedidos" onclick="abrirMeusPedidos()" title="Ver o histórico dos seus pedidos">
                 <span>📋 Meus pedidos</span>
             </button>
-            <button class="btn-acesso-admin" id="btn-abrir-admin" onclick="location.href='admin.html'" title="Acessar o painel do restaurante">
+            <a class="btn-acesso-admin" id="btn-abrir-admin" href="admin.html" title="Acessar o painel do restaurante">
                 <span>🔒 Acessar o restaurante</span>
-            </button>
+            </a>
         </div>
     </footer>
 

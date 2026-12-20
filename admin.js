@@ -1028,7 +1028,7 @@ $('form-produto').addEventListener('submit', async (e) => {
     if (saborObrigatorio && saboresAtivos.length === 0) {
       return toast('Produto com sabor obrigatório precisa ter pelo menos 1 sabor ativo.', 'erro');
     }
-    if (maxEscolhas > saboresAtivos.length) {
+    if (saboresAtivos.length > 0 && maxEscolhas > saboresAtivos.length) {
       return toast(`Máximo de escolhas (${maxEscolhas}) não pode exceder sabores ativos (${saboresAtivos.length}).`, 'erro');
     }
   }

@@ -24,6 +24,15 @@
         "nome": {
           ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80"
         },
+        "categoria": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80"
+        },
+        "foto": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 1000"
+        },
+        "qtdSabores": {
+          ".validate": "newData.isNumber() && (newData.val() === 1 || newData.val() === 2)"
+        },
         "descricao": {
           ".validate": "newData.isString() && newData.val().length <= 300"
         },
@@ -98,6 +107,15 @@
         ".validate": "newData.hasChildren(['nome'])",
         "nome": {
           ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80"
+        },
+        "categoria": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80"
+        },
+        "foto": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 1000"
+        },
+        "qtdSabores": {
+          ".validate": "newData.isNumber() && (newData.val() === 1 || newData.val() === 2)"
         },
         "descricao": {
           ".validate": "newData.isString() && newData.val().length <= 300"
