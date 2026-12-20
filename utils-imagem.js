@@ -144,8 +144,11 @@ export async function uploadImagemStorage(arquivo, opcoes = {}, storageSDK = nul
   });
 
   // 2. Converte dataURL para Blob
-  const response = await fetch(dataUrl);
-  const blob = await response.blob();
+  const [cabecalho, conteudoBase64] = dataUrl.split(',');
+  const tipoMime = cabecalho.match(/^data:([^;]+)/)?.[1] || 'image/jpeg';
+  const bytesDecodificados = atob(conteudoBase64);
+  const bytes = Uint8Array.from(bytesDecodificados, caractere => caractere.charCodeAt(0));
+  const blob = new Blob([bytes], { type: tipoMime });
 
   // 3. Upload para Firebase Storage (usa SDK injetado ou importa dinamicamente no browser)
   let { getStorage, ref: storageRef, uploadBytes, getDownloadURL } = storageSDK || {};

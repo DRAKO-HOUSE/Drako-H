@@ -525,7 +525,9 @@ test('Regras Firebase: database.rules.json valida sabores, combos, clientes e ma
   }
 
   // Sabores por combo em produtos
-  assert.equal(regras.produtos.$produtoId.quantidadeSabores['.validate'], 'newData.val() === 1 || newData.val() === 2');
+  assert.equal(regras.produtos.$produtoId.quantidadeSabores['.validate'], 'newData.val() === null || newData.val() === 1 || newData.val() === 2');
+  assert.equal(regras.produtos.$produtoId.qtdSabores['.validate'], 'newData.val() === null || newData.val() === 1 || newData.val() === 2');
+  assert.ok(regras.produtos.$produtoId.configSabores['.validate'].includes('newData.val() === null'));
   assert.ok(regras.produtos.$produtoId.saboresPermitidos.$indice['.validate'].includes('newData.isString()'));
 
   // Nó sabores
@@ -599,7 +601,10 @@ async function iniciarAdminTeste(dadosIniciais) {
     export const onChildRemoved = () => () => {};
     export const query = (r) => r;
     export const orderByChild = () => ({});
+    export const limitToFirst = () => ({});
     export const limitToLast = () => ({});
+    export const startAt = () => ({});
+    export const endAt = () => ({});
   `;
   const stubVazio = `
     export const inicializarAbaAparencia = () => {};
@@ -834,16 +839,14 @@ test('Admin: cria novos sabores para combos, valida regras de saboresPermitidos,
 // 3. TESTES DE INTEGRAÇÃO DO SITE DO CLIENTE (script.js REAL)
 // ============================================================================
 
-async function iniciarClienteTeste(banco, storage = criarStorageMemoria(), firebaseInicializadoDepois = false, telefoneAutenticado = '') {
+async function iniciarClienteTeste(banco, storage = criarStorageMemoria(), firebaseInicializadoDepois = false) {
   const doc = criarAmbienteDom(lerArquivo('index.html'));
   const alertas = [];
   const urlsAbertas = [];
   const ouvintesJanela = new Map();
-  const usuarioTelefone = telefoneAutenticado
-    ? { phoneNumber: telefoneAutenticado, getIdToken: async () => 'token-de-teste' }
-    : null;
+  let chamadasApiCliente = 0;
   const authTeste = () => ({
-    currentUser: usuarioTelefone,
+    currentUser: null,
     onAuthStateChanged(callback) { callback(null); },
     signInWithEmailAndPassword: async () => {},
     signOut: async () => {}
@@ -858,23 +861,9 @@ async function iniciarClienteTeste(banco, storage = criarStorageMemoria(), fireb
     Date, Math, JSON, Object, Array, Set, Map, Number, String, Boolean, RegExp, Promise, parseFloat, parseInt, isNaN, encodeURIComponent,
     setTimeout, clearTimeout,
     alert: (msg) => alertas.push(String(msg)),
-    fetch: async (url, opcoes = {}) => {
-      if (url !== '/api/cliente') {return { ok: true, json: async () => ({}) };}
-      const { acao, cliente } = JSON.parse(opcoes.body || '{}');
-      const digitos = String(usuarioTelefone?.phoneNumber || '').replace(/\D/g, '');
-      const telefone = digitos.startsWith('55') && (digitos.length === 12 || digitos.length === 13) ? digitos.slice(2) : digitos;
-      const referencia = banco.criarRef(`clientes/${telefone}`);
-      if (acao === 'consultar') {
-        const snapshot = await referencia.once('value');
-        return { ok: true, json: async () => ({ cliente: snapshot.val() }) };
-      }
-      if (acao === 'salvar') {
-        const snapshot = await referencia.once('value');
-        const dados = { ...(snapshot.val() || {}), ...cliente, telefone, atualizadoEm: Date.now() };
-        await referencia.set(dados);
-        return { ok: true, json: async () => ({ cliente: dados }) };
-      }
-      return { ok: false, status: 400, json: async () => ({ erro: 'Ação inválida.' }) };
+    fetch: async (url) => {
+      if (url === '/api/cliente') {chamadasApiCliente++;}
+      return { ok: true, json: async () => ({}) };
     },
     firebase: {
       apps: firebaseInicializadoDepois ? [] : [{}],
@@ -902,7 +891,7 @@ async function iniciarClienteTeste(banco, storage = criarStorageMemoria(), fireb
   await doc.disparar('DOMContentLoaded');
   await new Promise(r => setTimeout(r, 20));
 
-  return { contexto, doc, storage, alertas, urlsAbertas };
+  return { contexto, doc, storage, alertas, urlsAbertas, chamadasApiCliente: () => chamadasApiCliente };
 }
 
 test('Cliente: acompanha abertura e fechamento da loja após inicialização do Firebase', async () => {
@@ -996,7 +985,7 @@ test('Cliente: mostra e remove o aviso de conexão ao receber eventos do navegad
   assert.equal(aviso.hidden, true);
 });
 
-test('Cliente: exibe somente sabores permitidos do combo, respeita quantidade, compatibiliza combos antigos e integra com WhatsApp e clientes', async () => {
+test('Cliente: envia pedido sem verificação SMS e salva dados somente no aparelho', async () => {
   const banco = criarBancoMemoria({
     configuracoes: {
       statusLoja: true,
@@ -1034,25 +1023,9 @@ test('Cliente: exibe somente sabores permitidos do combo, respeita quantidade, c
         qtdSabores: 1
       }
     },
-    clientes: {
-      '74999887766': {
-        nome: 'Carlos Pereira',
-        telefone: '74999887766',
-        endereco: 'Rua Nova',
-        numero: '101',
-        bairro: 'Centro',
-        referencia: 'Perto da escola',
-        atualizadoEm: 1700000000000
-      }
-    }
   });
 
-  const { contexto, doc, storage, alertas, urlsAbertas } = await iniciarClienteTeste(
-    banco,
-    criarStorageMemoria(),
-    false,
-    '+5574999887766'
-  );
+  const { contexto, doc, storage, alertas, urlsAbertas, chamadasApiCliente } = await iniciarClienteTeste(banco);
 
   // 1) Combo novo mostra apenas sabores permitidos ativos (sab-1 e bat-1; exclui bat-2, sab-pausado e sabor-removido)
   contexto.abrirModalSabores('combo-monstro');
@@ -1089,19 +1062,19 @@ test('Cliente: exibe somente sabores permitidos do combo, respeita quantidade, c
   assert.match(alertas.at(-1), /só pode escolher 1 sabor/i);
   contexto.fecharModalSabores();
 
-  // 3) Digitar telefone cadastrado preenche nome, endereço, bairro e referência automaticamente
+  // 3) O telefone continua sendo contato do pedido, sem solicitar código SMS
   contexto.abrirModalCarrinho();
+  assert.ok(doc.getElementById('telefone-cliente'));
+  assert.equal(doc.querySelector('[data-acao="solicitar-codigo-telefone"]'), null);
+  assert.equal(doc.getElementById('codigo-sms-cliente'), null);
+  assert.equal(doc.getElementById('cliente-recaptcha'), null);
+  doc.getElementById('nome-cliente').value = 'Carlos Pereira';
   const campoTel = doc.getElementById('telefone-cliente');
   campoTel.value = '(74) 9 9988-7766';
-  await doc.querySelector('[data-acao="solicitar-codigo-telefone"]').click();
+  doc.getElementById('endereco-cliente').value = 'Rua Nova';
+  doc.getElementById('numero-casa').value = '101';
+  doc.getElementById('bairro').value = 'centro';
 
-  assert.equal(doc.getElementById('nome-cliente').value, 'Carlos Pereira');
-  assert.equal(doc.getElementById('endereco-cliente').value, 'Rua Nova');
-  assert.equal(doc.getElementById('numero-casa').value, '101');
-  assert.equal(doc.getElementById('bairro').value, 'centro');
-  assert.equal(doc.getElementById('ponto-referencia').value, 'Perto da escola');
-
-  // Cliente altera ponto de referência antes de enviar
   doc.getElementById('ponto-referencia').value = 'Portão branco';
   contexto.enviarPedido();
   await new Promise(r => setTimeout(r, 20));
@@ -1110,11 +1083,16 @@ test('Cliente: exibe somente sabores permitidos do combo, respeita quantidade, c
   assert.equal(urlsAbertas.length, 1);
   const msgWhats = decodeURIComponent(urlsAbertas[0].split('text=')[1]);
   assert.match(msgWhats, /Combo Monstro \(/);
+  assert.match(msgWhats, /\*Telefone:\* \(74\) 9 9988-7766/);
   assert.match(msgWhats, /Portão branco/);
 
-  // Verifica atualização automática no Firebase e no localStorage
-  assert.equal(banco.lerNo('clientes/74999887766/referencia'), 'Portão branco');
+  // Os dados do cliente ficam neste aparelho e não são enviados à API de clientes.
+  assert.equal(chamadasApiCliente(), 0);
+  assert.equal(banco.lerNo('clientes/74999887766'), null);
   const localSalvo = JSON.parse(storage.getItem('drako_cliente_v1'));
+  assert.equal(localSalvo.nome, 'Carlos Pereira');
+  assert.equal(localSalvo.telefone, '74999887766');
+  assert.equal(localSalvo.endereco, 'Rua Nova');
   assert.equal(localSalvo.referencia, 'Portão branco');
 
   // Verifica que o pedido salvo e o resumo público contêm os sabores do combo
@@ -1124,24 +1102,20 @@ test('Cliente: exibe somente sabores permitidos do combo, respeita quantidade, c
   const statusSalvos = Object.values(banco.lerNo('pedidosStatus') || {});
   assert.match(statusSalvos[0].itensResumo, /Combo Monstro \(/);
 
-  // 4) Nova visita com o mesmo localStorage já vem preenchida ao abrir a sacola
+  // 4) Uma nova visita neste aparelho continua preenchendo o endereço local
   const visita2 = await iniciarClienteTeste(banco, storage);
   visita2.contexto.alterarQtdRapida('bat-1', 1, 'Batata Bacon', 25);
   visita2.contexto.abrirModalCarrinho();
   assert.equal(visita2.doc.getElementById('nome-cliente').value, 'Carlos Pereira');
+  assert.equal(visita2.doc.getElementById('telefone-cliente').value, '(74) 9 9988-7766');
   assert.equal(visita2.doc.getElementById('endereco-cliente').value, 'Rua Nova');
   assert.equal(visita2.doc.getElementById('ponto-referencia').value, 'Portão branco');
   assert.equal(visita2.doc.getElementById('endereco-salvo-box').style.display, 'flex');
 
-  // 5) Retirada em aparelho novo não apaga endereço salvo anteriormente no Firebase
-  const visitaRetirada = await iniciarClienteTeste(banco, criarStorageMemoria(), false, '+5574999887766');
-  visitaRetirada.contexto.alterarQtdRapida('bat-1', 1, 'Batata Bacon', 25);
-  visitaRetirada.contexto.abrirModalCarrinho();
-  visitaRetirada.contexto.selecionarTipoEntrega('retirada');
-  visitaRetirada.doc.getElementById('nome-cliente').value = 'Carlos Pereira';
-  visitaRetirada.doc.getElementById('telefone-cliente').value = '(74) 9 9988-7766';
-  visitaRetirada.contexto.enviarPedido();
-  await new Promise(r => setTimeout(r, 20));
-  assert.equal(banco.lerNo('clientes/74999887766/endereco'), 'Rua Nova');
-  assert.equal(banco.lerNo('clientes/74999887766/referencia'), 'Portão branco');
+  // Em outro aparelho, sem o localStorage original, não há consulta remota do cadastro.
+  const visitaOutroAparelho = await iniciarClienteTeste(banco);
+  visitaOutroAparelho.contexto.abrirModalCarrinho();
+  assert.equal(visitaOutroAparelho.doc.getElementById('nome-cliente').value, '');
+  assert.equal(visitaOutroAparelho.doc.getElementById('endereco-cliente').value, '');
+  assert.equal(visitaOutroAparelho.doc.getElementById('endereco-salvo-box').style.display, 'none');
 });

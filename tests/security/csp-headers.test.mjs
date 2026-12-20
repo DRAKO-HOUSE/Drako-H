@@ -28,6 +28,12 @@ test('CSP Headers: vercel.json should have Content-Security-Policy header', () =
   assert.ok(cspValue.includes('gstatic.com'), 'CSP should allow gstatic.com for Firebase');
   assert.ok(cspValue.includes('wss://drako-house-default-rtdb.firebaseio.com'),
     'CSP should allow the Firebase Realtime Database WebSocket');
+  assert.ok(cspValue.includes('https://firebasestorage.googleapis.com'),
+    'CSP should allow Firebase Storage uploads');
+  assert.ok(cspValue.includes('https://firebaseinstallations.googleapis.com'),
+    'CSP should allow Firebase Installations for Web Push');
+  assert.ok(cspValue.includes('https://fcmregistrations.googleapis.com'),
+    'CSP should allow FCM registrations for Web Push');
   const scriptSrcMatch = cspValue.match(/script-src\s+([^;]+)/);
   assert.ok(scriptSrcMatch?.[1].includes('https://www.gstatic.com'),
     'CSP should allow Firebase SDK scripts from gstatic');

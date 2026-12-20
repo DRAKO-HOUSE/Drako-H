@@ -34,6 +34,8 @@ export default defineConfig({
       ],
     }),
   ],
+  // Expõe também variáveis VAPID_* ao navegador (o push.js lê import.meta.env.VAPID_KEY)
+  envPrefix: ['VITE_', 'VAPID_'],
   server: {
     port: 3000,
     open: true,
