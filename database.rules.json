@@ -21,6 +21,15 @@
         "destaque": {
           ".validate": "newData.isBoolean()"
         },
+        "categoria": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+        },
+        "foto": {
+          ".validate": "newData.isString() && newData.val().length <= 2000000"
+        },
+        "qtdSabores": {
+          ".validate": "newData.val() === null || newData.val() === 1 || newData.val() === 2"
+        },
         "nome": {
           ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80"
         },
@@ -34,7 +43,7 @@
           ".validate": "newData.isNumber() && newData.val() >= 0"
         },
         "quantidadeSabores": {
-          ".validate": "newData.val() === 1 || newData.val() === 2"
+          ".validate": "newData.val() === null || newData.val() === 1 || newData.val() === 2"
         },
         "saboresPermitidos": {
           "$indice": {
@@ -42,7 +51,7 @@
           }
         },
         "configSabores": {
-          ".validate": "newData.hasChildren(['obrigatorio', 'maxEscolhas'])",
+          ".validate": "newData.val() === null || newData.hasChildren(['obrigatorio', 'maxEscolhas'])",
           "obrigatorio": {
             ".validate": "newData.isBoolean()"
           },

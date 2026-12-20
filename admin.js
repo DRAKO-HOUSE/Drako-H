@@ -3,7 +3,7 @@ import { auth, db } from './firebase-config.js';
 import { signInWithEmailAndPassword, onAuthStateChanged, signOut }
   from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js';
 import { ref, get, set, update, remove, push, onValue, onChildAdded, onChildChanged, onChildRemoved,
-  query, orderByChild, limitToLast } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js';
+  query, orderByChild, limitToFirst, limitToLast, startAt, endAt } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js';
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } 
   from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-storage.js';
 import { el, formatarPreco, somenteDigitos, formatarDataHora, toast, comCarregamento, lerLocal, gravarLocal } from './utils.js';
@@ -55,6 +55,7 @@ function traduzirErroAuth(codigo) {
 }
 
 function traduzirErroBanco(erro) {
+  console.error('[ERRO_BANCO_ADMIN]', erro?.code, erro?.message);
   return /permission_denied/i.test(`${erro?.code} ${erro?.message}`)
     ? 'Sem permissão. Publique as regras atualizadas de database.rules.json no Firebase e confira se esta conta está em admins.'
     : 'Não foi possível concluir. Verifique a conexão e tente de novo.';
@@ -935,7 +936,10 @@ $('prod-foto').addEventListener('change', async (e) => {
     $('prod-preview').src = estado.fotoProduto;
     $('prod-preview').hidden = false;
     toast('Imagem enviada para o Storage!');
-  } catch (erro) { toast(erro.message, 'erro'); }
+  } catch (erro) {
+    console.error('[ERRO_UPLOAD_FOTO_PRODUTO]', erro?.code, erro?.message);
+    toast(erro.message, 'erro');
+  }
 });
 
 function limparFormProduto() {
@@ -1044,13 +1048,19 @@ $('form-produto').addEventListener('submit', async (e) => {
     nome, categoria, precoM, foto: estado.fotoProduto,
     descricao: $('prod-desc').value.trim(),
     precoG: precoG >= 0 ? precoG : precoM,
-    quantidadeSabores: ehCombo ? quantidadeSabores : null,
-    qtdSabores: ehCombo ? quantidadeSabores : 2,
-    saboresPermitidos: ehCombo ? saboresPermitidos : null,
-    configSabores: mostraSaboresProduto ? { obrigatorio: saborObrigatorio, maxEscolhas } : null,
     disponivel: $('prod-disponivel').checked,
     destaque: $('prod-destaque').checked
   };
+  if (ehCombo) {
+    dados.quantidadeSabores = quantidadeSabores;
+    dados.qtdSabores = quantidadeSabores;
+    dados.saboresPermitidos = saboresPermitidos;
+  } else {
+    dados.quantidadeSabores = null;
+    dados.qtdSabores = null;
+    dados.saboresPermitidos = null;
+  }
+  dados.configSabores = mostraSaboresProduto ? { obrigatorio: saborObrigatorio, maxEscolhas } : null;
   if (await gravar(e.submitter, () => update(ref(db, `produtos/${id}`), dados), 'Produto salvo!')) {limparFormProduto();}
 });
 

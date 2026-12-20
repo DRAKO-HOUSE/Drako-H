@@ -1,4 +1,4 @@
-const admin = require('firebase-admin');
+import admin from 'firebase-admin';
 
 // Origens autorizadas para CORS
 const ORIGENS_PERMITIDAS = new Set([
@@ -110,9 +110,9 @@ function aplicarCors(req, res) {
 }
 
 /**
- * Handler Serverless Vercel (CommonJS).
+ * Handler Serverless Vercel (ESM).
  */
-module.exports = async function handler(req, res) {
+export default async function handler(req, res) {
   // Configura CORS
   const origemValida = aplicarCors(req, res);
 
@@ -312,4 +312,4 @@ module.exports = async function handler(req, res) {
     console.error('[ERRO_NOTIFICAR_SERVIDOR]', erroGeral);
     return res.status(500).json({ erro: 'Erro interno ao processar a notificação do pedido.' });
   }
-};
+}

@@ -11,7 +11,7 @@ Este guia orienta a configuração completa do sistema de notificações em segu
 2. Vá em **Configurações do Projeto** (ícone de engrenagem) > aba **Cloud Messaging**.
 3. Na seção **Web configuration** (Certificados push da Web), clique em **Generate key pair** (Gerar par de chaves).
 4. Copie a chave pública gerada.
-5. Abra o arquivo `push.js` e substitua `'SUA_CHAVE_PUBLICA_VAPID_AQUI'` pela sua chave pública copiada.
+5. Copie a chave pública para usar como variável `VAPID_KEY` na Vercel (passo 1.3). Ela será embutida no bundle do navegador pelo Vite.
 
 ### 1.2 Gerar Chave de Conta de Serviço (Firebase Admin SDK)
 1. No [Firebase Console](https://console.firebase.google.com/), acesse **Configurações do Projeto** > aba **Contas de serviço**.
@@ -24,6 +24,7 @@ Este guia orienta a configuração completa do sistema de notificações em segu
 3. Adicione as duas variáveis de ambiente usadas pelas APIs `/api/notificar` e `/api/cliente`:
    - **`FIREBASE_SERVICE_ACCOUNT`**: Cole todo o conteúdo JSON da chave privada copiada no passo 1.2.
    - **`FIREBASE_DATABASE_URL`**: `https://drako-house-default-rtdb.firebaseio.com`
+   - **`VAPID_KEY`**: Cole a chave pública VAPID obtida no passo 1.1.
 4. Marque os ambientes: **Production**, **Preview** e **Development**. Salve.
 
 **Nunca** inclua a chave da conta de serviço no repositório, no código do navegador ou em variáveis `VITE_*`.
