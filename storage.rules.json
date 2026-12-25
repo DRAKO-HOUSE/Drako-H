@@ -1,0 +1,12 @@
+{
+  "rules": {
+    "produtos": {
+      ".read": true,
+      ".write": "request.auth != null && request.auth.token.admin == true"
+    },
+    "aparencia": {
+      ".read": true,
+      ".write": "request.auth != null && request.auth.token.admin == true"
+    }
+  }
+}
