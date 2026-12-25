@@ -14,9 +14,7 @@ import {
 import { aplicarTokensAparencia } from './aparencia-aplicar.js';
 import { garantirTextoContraste } from './utils-cor.js';
 import { toast, comCarregamento, formatarDataHora } from './utils.js';
-import { uploadImagemStorage } from './utils-imagem.js';
-import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } 
-  from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-storage.js';
+import { uploadImagemCloudinary } from './utils-cloudinary.js';
 
 export function inicializarAbaAparencia() {
   // Estado local de edição e backup do que está salvo no banco
@@ -267,16 +265,16 @@ export function inicializarAbaAparencia() {
 
   async function processarArquivoLogo(arquivo) {
     try {
-      const downloadURL = await uploadImagemStorage(arquivo, {
+      const downloadURL = (await uploadImagemCloudinary(arquivo, {
         larguraMax: 400,
         alturaMax: 400,
         qualidade: 0.8,
         pasta: 'aparencia'
-      }, { getStorage, ref: storageRef, uploadBytes, getDownloadURL });
+      })).url;
       configEditando.logo.src = downloadURL;
       marcarAlterado();
       sincronizarCamposComEstado();
-      toast('Logo enviada para o Storage!');
+      toast('Logo enviada para o Cloudinary!');
     } catch (err) {
       toast(err.message || 'Erro ao processar imagem.', 'erro');
     }
@@ -325,16 +323,16 @@ export function inicializarAbaAparencia() {
     const arq = e.target.files?.[0];
     if (!arq) {return;}
     try {
-      const downloadURL = await uploadImagemStorage(arq, {
+      const downloadURL = (await uploadImagemCloudinary(arq, {
         larguraMax: 800,
         alturaMax: 500,
         qualidade: 0.8,
         pasta: 'aparencia'
-      }, { getStorage, ref: storageRef, uploadBytes, getDownloadURL });
+      })).url;
       configEditando.cabecalho.imagem = downloadURL;
       marcarAlterado();
       atualizarPreviewAoVivo();
-      toast('Imagem de fundo enviada para o Storage!');
+      toast('Imagem de fundo enviada para o Cloudinary!');
     } catch (err) {
       toast(err.message || 'Erro ao carregar fundo.', 'erro');
     }

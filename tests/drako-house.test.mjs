@@ -552,6 +552,8 @@ async function iniciarAdminTeste(dadosIniciais) {
 
   const utilsImagemFonte = lerArquivo('utils-imagem.js');
   const utilsImagemUrl = `data:text/javascript;base64,${Buffer.from(utilsImagemFonte).toString('base64')}`;
+  const utilsCloudinaryFonte = lerArquivo('utils-cloudinary.js');
+  const utilsCloudinaryUrl = `data:text/javascript;base64,${Buffer.from(utilsCloudinaryFonte).toString('base64')}`;
 
   const stubStorage = `
     export const getStorage = () => ({});
@@ -616,6 +618,7 @@ async function iniciarAdminTeste(dadosIniciais) {
     .replace('https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js', urlAuth)
     .replace('https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js', urlDb)
     .replace('./utils.js', utilsUrl)
+    .replace('./utils-cloudinary.js', utilsCloudinaryUrl)
     .replace('./utils-imagem.js', utilsImagemUrl)
     .replace('https://www.gstatic.com/firebasejs/10.8.0/firebase-storage.js', `data:text/javascript;base64,${Buffer.from(stubStorage).toString('base64')}`)
     .replace('./printer.js', urlVazio)

@@ -4,10 +4,8 @@ import { signInWithEmailAndPassword, onAuthStateChanged, signOut }
   from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js';
 import { ref, get, set, update, remove, push, onValue, onChildAdded, onChildChanged, onChildRemoved,
   query, orderByChild, limitToLast } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js';
-import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } 
-  from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-storage.js';
 import { el, formatarPreco, somenteDigitos, formatarDataHora, toast, comCarregamento, lerLocal, gravarLocal } from './utils.js';
-import { uploadImagemStorage } from './utils-imagem.js';
+import { uploadImagemCloudinary } from './utils-cloudinary.js';
 import * as impressora from './printer.js';
 import { inicializarAbaAparencia } from './aparencia-admin.js';
 import { iniciarPush } from './push.js';
@@ -918,17 +916,15 @@ function alterarTodosSaboresCombo(marcar) {
 $('btn-marcar-todos-sabores')?.addEventListener('click', () => alterarTodosSaboresCombo(true));
 $('btn-desmarcar-todos-sabores')?.addEventListener('click', () => alterarTodosSaboresCombo(false));
 
-// Storage SDK para injeção no upload compartilhado
-const storageSDK = { getStorage, ref: storageRef, uploadBytes, getDownloadURL };
-
 $('prod-foto').addEventListener('change', async (e) => {
   const arquivo = e.target.files[0];
   if (!arquivo) {return;}
   try {
-    estado.fotoProduto = await uploadImagemStorage(arquivo, { pasta: 'produtos' }, storageSDK);
+    const resultado = await uploadImagemCloudinary(arquivo, { pasta: 'produtos' });
+    estado.fotoProduto = resultado.url;
     $('prod-preview').src = estado.fotoProduto;
     $('prod-preview').hidden = false;
-    toast('Imagem enviada para o Storage!');
+    toast('Imagem enviada para o Cloudinary!');
   } catch (erro) { toast(erro.message, 'erro'); }
 });
 

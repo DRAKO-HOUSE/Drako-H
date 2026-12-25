@@ -109,70 +109,12 @@ export async function comprimirImagemParaBase64(arquivo, opcoes = {}) {
 }
 
 /**
- * Comprime imagem e faz upload para Firebase Storage.
- * @param {File} arquivo
- * @param {Object} opcoes { larguraMax: 500, alturaMax: 500, qualidade: 0.75, pasta: 'produtos'|'aparencia' }
- * @param {Object} storageSDK - Firebase Storage SDK functions { getStorage, ref, uploadBytes, getDownloadURL }
- * @returns {Promise<string>} Download URL do Firebase Storage
+ * O upload de imagens agora é feito pelo Cloudinary (módulo ./utils-cloudinary.js).
+ * O Firebase Storage não é mais usado para imagens; apenas a URL segura (secure_url)
+ * é gravada no Firebase Realtime Database.
+ *
+ * @see {@link utils-cloudinary.js} uploadImagemCloudinary, validarArquivoImagem, getOptimizedImageUrl
  */
-export async function uploadImagemStorage(arquivo, opcoes = {}, storageSDK = null) {
-  const {
-    larguraMax = 500,
-    alturaMax = 500,
-    qualidade = 0.75,
-    pasta = 'produtos'
-  } = opcoes;
-
-  // 1. Comprime a imagem no canvas
-  const dataUrl = await new Promise((resolve, reject) => {
-    const leitor = new FileReader();
-    leitor.onerror = () => reject(new Error('Não foi possível ler a imagem.'));
-    leitor.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error('Imagem inválida.'));
-      img.onload = () => {
-        const escala = Math.min(1, larguraMax / Math.max(img.width, img.height), alturaMax / Math.max(img.width, img.height));
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(img.width * escala);
-        canvas.height = Math.round(img.height * escala);
-        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', qualidade));
-      };
-      img.src = leitor.result;
-    };
-    leitor.readAsDataURL(arquivo);
-  });
-
-  // 2. Converte dataURL para Blob sem usar fetch (evita bloqueio de CSP em data: URI)
-  const [cabecalho, base64] = dataUrl.split(',');
-  const mime = cabecalho.match(/:(.*?);/)?.[1] || 'image/webp';
-  const binario = atob(base64);
-  const bytes = new Uint8Array(binario.length);
-  for (let i = 0; i < binario.length; i++) {
-    bytes[i] = binario.charCodeAt(i);
-  }
-  const blob = new Blob([bytes], { type: mime });
-
-  // 3. Upload para Firebase Storage (usa SDK injetado ou importa dinamicamente no browser)
-  let { getStorage, ref: storageRef, uploadBytes, getDownloadURL } = storageSDK || {};
-  
-  if (!getStorage) {
-    // No browser: importa dinamicamente
-    const storageMod = await import('https://www.gstatic.com/firebasejs/10.8.0/firebase-storage.js');
-    ({ getStorage, ref: storageRef, uploadBytes, getDownloadURL } = storageMod);
-  } else {
-    ({ ref: storageRef } = storageSDK);
-  }
-  
-  const storage = getStorage();
-  const nomeArquivo = `${pasta}/${Date.now()}-${arquivo.name.replace(/\s+/g, '-')}`;
-  const storageReference = storageRef(storage, nomeArquivo);
-  
-  await uploadBytes(storageReference, blob);
-  
-  // 4. Retorna download URL
-  return await getDownloadURL(storageReference);
-}
 
 /**
  * Sanitiza string para uso como chave no Firebase Realtime Database.

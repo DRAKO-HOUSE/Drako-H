@@ -540,7 +540,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const qtdNoCarrinho = getQtdTotalProdutoCard(id);
         const precoM = parseFloat(produto.precoM) || 0;
         const precoG = parseFloat(produto.precoG) || 0;
-        const fotoUrl = produto.foto || './assets/logo.jpeg';
         const tipo = tipoDoProduto(produto);
 
         // Badge destaque
@@ -557,6 +556,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         // Imagem
+        const fotoUrl = produto.foto ? produto.foto + (produto.foto.includes('?') ? '&' : '?') + 'v=' + Date.now() : './assets/logo.jpeg';
         const imgEl = el('img', {
             src: fotoUrl,
             alt: produto.nome,
