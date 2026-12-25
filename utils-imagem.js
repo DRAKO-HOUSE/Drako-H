@@ -143,9 +143,15 @@ export async function uploadImagemStorage(arquivo, opcoes = {}, storageSDK = nul
     leitor.readAsDataURL(arquivo);
   });
 
-  // 2. Converte dataURL para Blob
-  const response = await fetch(dataUrl);
-  const blob = await response.blob();
+  // 2. Converte dataURL para Blob sem usar fetch (evita bloqueio de CSP em data: URI)
+  const [cabecalho, base64] = dataUrl.split(',');
+  const mime = cabecalho.match(/:(.*?);/)?.[1] || 'image/webp';
+  const binario = atob(base64);
+  const bytes = new Uint8Array(binario.length);
+  for (let i = 0; i < binario.length; i++) {
+    bytes[i] = binario.charCodeAt(i);
+  }
+  const blob = new Blob([bytes], { type: mime });
 
   // 3. Upload para Firebase Storage (usa SDK injetado ou importa dinamicamente no browser)
   let { getStorage, ref: storageRef, uploadBytes, getDownloadURL } = storageSDK || {};
